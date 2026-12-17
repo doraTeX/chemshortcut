@@ -9,7 +9,7 @@
 \usepackage{array}
 
 \title{\textsf{chemshortcut} パッケージ取扱説明書}
-\date{2026年12月16日　v1.0}
+\date{2026年12月18日　v1.1}
 \author{}
 
 \newcommand\pkg[1]{\textsf{#1}}
@@ -113,8 +113,10 @@ p\LaTeX{}・up\LaTeX\ では，文書クラスに \texttt{dvipdfmx} オプショ
 \subsection{キノン}
 
 \begin{examples}
-\verb/\quinone{O}{O}/ & \quinone{O}{O}
+\verb/\quinone{O}{O}/ & \quinone{O}{O} \\
+\verb/\quinone*{O}{O}/ & \quinone*{O}{O}
 \end{examples}
+\texttt{*} を付けると縦向きになり，1つ目の引数が上，2つ目の引数が下に付きます。
 
 \subsection{置換位置を指定したベンゼン}
 

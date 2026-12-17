@@ -21,7 +21,7 @@ A LaTeX package with short commands for drawing structural formulae with benzene
 | `\ophenyl{X}{Y}`, `\mphenyl{X}{Y}`, `\pphenyl{X}{Y}` | ortho-, meta-, para-disubstituted benzene |
 | `\substbenzene{<positions>}{X1}...{Xn}` | benzene with substituents at the given positions, e.g. `\substbenzene{135}{X}{Y}{Z}` |
 | `\anydisubst{X}{Y}` | disubstituted benzene with unspecified positions |
-| `\quinone{X}{Y}` | quinone |
+| `\quinone{X}{Y}`, `\quinone*{X}{Y}` | quinone (`*`: vertical) |
 | `\alkene{A}{B}{C}{D}` | C=C with four substituents |
 | `\alkylidenel{A}{X}{B}`, `\alkylidener{A}{X}{B}` | R₂C=X and X=CR₂ |
 

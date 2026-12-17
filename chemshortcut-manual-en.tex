@@ -9,7 +9,7 @@
 \usepackage{array}
 
 \title{The \textsf{chemshortcut} package}
-\date{2026-12-16\quad v1.0}
+\date{2026-12-18\quad v1.1}
 \author{}
 
 \newcommand\pkg[1]{\textsf{#1}}
@@ -112,8 +112,10 @@ With \texttt{*}, the bonds open at $60^\circ$ instead of $45^\circ$.
 \subsection{Quinone}
 
 \begin{examples}
-\verb/\quinone{O}{O}/ & \quinone{O}{O}
+\verb/\quinone{O}{O}/ & \quinone{O}{O} \\
+\verb/\quinone*{O}{O}/ & \quinone*{O}{O}
 \end{examples}
+With \texttt{*}, the ring is vertical, with the first argument at the top and the second at the bottom.
 
 \subsection{Benzene with substituents at given positions}
 

@@ -12,7 +12,7 @@
 %%   \alkylidenel{A}{X}{B}: R2C=X, with A and B on the carbon at the left
 %%   \alkylidener{A}{X}{B}: X=CR2, with A and B on the carbon at the right
 %%   (the starred forms of these three open the bonds at 60 degrees instead of 45)
-%%   \quinone{X}{Y}: X and Y double-bonded at the left and right
+%%   \quinone{X}{Y}: X and Y double-bonded at the left and right; \quinone*{X}{Y}: vertical, X at the top and Y at the bottom
 %%   \substbenzene{<positions>}{X1}...{Xn}  (with an inner circle: \substbenzenecirc)
 %%   \anydisubst{X}{Y}  (with an inner circle: \anydisubstcirc)
 %% A ! right after the name of a ring command puts the double bonds on the other three sides:
@@ -27,7 +27,7 @@
 %% A formula with a benzene ring is moved vertically so that the centre of the ring is on the math axis
 %% (the height of the centre of "+").
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{chemshortcut}[2026/12/16 v1.0 shortcut commands for structural formulae]
+\ProvidesPackage{chemshortcut}[2026/12/18 v1.1 shortcut commands for structural formulae]
 
 %% Option oldce: load mhchem with version=3 (only if mhchem is not loaded yet).
 %% With version=3, " - " in \ce{CH3 - CH2} is a bond; with version=4, write \ce{CH3-CH2}.
@@ -203,6 +203,14 @@
     (221,87) --+(80,0)
     (5,106)  --+(-80,0)
     (5,87)   --+(-80,0);}
+\chsc@defpic{quinonestar}{15.5}{\chsc@vhex
+  \draw
+    (173,67)     --+(0,88)
+    (21,67)      --+(0,88)
+    (87.5,215.5) --+(0,93.5)
+    (106.5,215.5)--+(0,93.5)
+    (87.5,6.5)   --+(0,-90.5)
+    (106.5,6.5)  --+(0,-90.5);}
 %%%% Ortho
 \chsc@defpic{ophenyl}{7}{\chsc@vhex\chsc@vhex@lines\chsc@vhex@two\chsc@vhex@three}
 \chsc@defpic{ophenylcirc}{7}{\chsc@vhex\chsc@vhex@circ\chsc@vhex@two\chsc@vhex@three}
@@ -355,9 +363,23 @@
 \chsc@def@phenyl{}
 \chsc@def@phenyl{circ}
 
-%%%% Quinone
-\DeclareRobustCommand\quinone[2]{\chsc@begin
+%%%% Quinone (\quinone{X}{Y}: horizontal, \quinone*{X}{Y}: vertical)
+\DeclareRobustCommand\quinone{\chsc@begin\@ifstar\chsc@quinone@v\chsc@quinone@h}
+\def\chsc@quinone@h#1#2{%
   \chsc@ce{#1}\chsc@strut{1\chsc@u}{1\chsc@u}{\chsc@pic{quinone}}\chsc@ce{#2}\chsc@end}
+\def\chsc@quinone@v#1#2{%
+  \chsc@pic{quinonestar}%
+  \kern2\chsc@u
+  \sbox\chsc@boxA{\kern-15.5\chsc@u\raisebox{26\chsc@u}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{#1}}}}%
+  \sbox\chsc@boxB{\kern-15.5\chsc@u\raisebox{-24\chsc@u}{\chsc@strut{0\chsc@u}{3\chsc@u}{\chsc@ce{#2}}}}%
+  \chsc@max\chsc@boxA\chsc@boxB
+  %% Even with short substituents, the formula extends at least to the right end of the ring.
+  \ifdim\chsc@dimW<-2\chsc@u\relax
+    \chsc@dimW=-2\chsc@u\relax
+  \fi
+  \makebox[0\chsc@u][l]{\usebox\chsc@boxA}%
+  \makebox[\chsc@dimW][l]{\usebox\chsc@boxB}%
+  \chsc@end}
 
 %%%% Two substituents stacked at the right (boxA with zero width, boxB with the larger width)
 \def\chsc@twosubst@right{%
@@ -420,7 +442,13 @@
     \kern2\chsc@u
     \sbox\chsc@boxA{\kern-15.5\chsc@u\raisebox{26\chsc@u}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{##1}}}}%
     \sbox\chsc@boxB{\kern-15.5\chsc@u\raisebox{-24\chsc@u}{\chsc@strut{0\chsc@u}{3\chsc@u}{\chsc@ce{##2}}}}%
-    \chsc@twosubst@right}%
+    \chsc@max\chsc@boxA\chsc@boxB
+    %% Even with short substituents, the formula extends at least to the right end of the ring.
+    \ifdim\chsc@dimW<-2\chsc@u\relax
+      \chsc@dimW=-2\chsc@u\relax
+    \fi
+    \makebox[0\chsc@u][l]{\usebox\chsc@boxA}%
+    \makebox[\chsc@dimW][l]{\usebox\chsc@boxB}}%
 }
 \chsc@def@omp{}
 \chsc@def@omp{circ}
