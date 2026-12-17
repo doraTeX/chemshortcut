@@ -1,0 +1,200 @@
+% chemshortcut user manual (English)
+% uplatex chemshortcut-manual-en.tex (twice), then dvipdfmx chemshortcut-manual-en.dvi
+\documentclass[uplatex,dvipdfmx,a4paper,10pt]{jsarticle}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{chemfig}
+\usepackage{chemshortcut}
+\setchemfig{fixed length=true, atom sep=.8em, bond offset=1pt, bond style={line width=.5pt}}
+\usepackage{array}
+
+\title{The \textsf{chemshortcut} package}
+\date{2026-12-16\quad v1.0}
+\author{}
+
+\newcommand\pkg[1]{\textsf{#1}}
+\newcommand\cs[1]{\texttt{\char`\\#1}}
+% A table of input and output
+\newenvironment{examples}
+  {\par\nopagebreak\smallskip\noindent\renewcommand\arraystretch{1.5}%
+   \begin{tabular}{@{}>{\raggedright\arraybackslash}p{.5\linewidth}l@{}}
+   \hline Input & Output \\ \hline}
+  {\\ \hline\end{tabular}\par\medskip}
+
+\begin{document}
+\maketitle
+
+\section{Overview}
+
+\pkg{chemshortcut} provides short commands for drawing structural formulae with benzene rings and C=C double bonds, in running text and in chemical equations.
+Substituents are typeset with \cs{ce} of \pkg{mhchem}, so \verb/CH3/ gives \ce{CH3}.
+
+\section{Loading the package}
+
+Load the package in the preamble:
+\begin{verbatim}
+\usepackage{chemshortcut}
+\end{verbatim}
+It works with pdf\LaTeX, Lua\LaTeX, p\LaTeX\ and up\LaTeX.
+With p\LaTeX\ and up\LaTeX, pass the \texttt{dvipdfmx} option to the document class.
+
+The package loads \pkg{tikz} and \pkg{mhchem}.
+If \pkg{mhchem} is not loaded yet, it is loaded with \texttt{version=4}; if it is already loaded, its settings are kept.
+
+\subsection*{Option}
+\begin{description}
+\item[\texttt{oldce}] Loads \pkg{mhchem} with \texttt{version=3}.
+\end{description}
+
+\section{Writing substituents}
+
+Substituents are written in the syntax of \cs{ce}.
+With \texttt{version=4}, write a single bond without spaces, as in \verb/CH3-CH2/ (\ce{CH3-CH2}).
+
+\section{Note}
+\enlargethispage{2\baselineskip}
+
+Each formula is typeset as one box and is never broken across lines.
+If it does not fit, break the line before or after it, or use a smaller font.
+
+With Japanese text (p\LaTeX, up\LaTeX, Lua\LaTeX\ with LuaTeX-ja), \cs{xkanjiskip} is put between a formula and adjacent Japanese characters.
+
+\section{Commands}
+
+\subsection{Benzene}
+
+\begin{examples}
+\verb/\benzene/ & \benzene \\
+\verb/\benzene*/ & \benzene* \\
+\verb/\benzenecirc/ & \benzenecirc \\
+\verb/\benzenecirc*/ & \benzenecirc*
+\end{examples}
+
+With \texttt{*}, the ring is vertical.
+Commands ending in \texttt{circ} draw the ring with an inner circle.
+This applies to all the commands below.
+
+\subsection{Phenyl group}
+
+\begin{examples}
+\verb/\phenyl{CH3}/ & \phenyl{CH3} \\
+\verb/\phenyl*{CH3}/ & \phenyl*{CH3} \\
+\verb/\phenyl**{CH3}/ & \phenyl**{CH3} \\
+\verb/\phenylcirc*{CH3}/ & \phenylcirc*{CH3}
+\end{examples}
+
+\cs{phenyl} puts the substituent to the right of a horizontal ring, \texttt{*} at the top and \texttt{**} at the upper right.
+
+\subsection{Disubstituted benzenes}
+
+\begin{examples}
+\verb/\ophenyl{COOH}{OH}/ & \ophenyl{COOH}{OH} \\
+\verb/\ophenyl*{COOH}{OH}/ & \ophenyl*{COOH}{OH} \\
+\verb/\mphenyl{OH}{CH3}/ & \mphenyl{OH}{CH3} \\
+\verb/\pphenyl{CH3}{OH}/ & \pphenyl{CH3}{OH} \\
+\verb/\pphenyl*{OH}{CH3}/ & \pphenyl*{OH}{CH3}
+\end{examples}
+
+\subsection{Double bonds}
+
+\begin{examples}
+\verb/\alkene{HOOC}{CH3}{NH2}{NO2}/ & \alkene{HOOC}{CH3}{NH2}{NO2} \\
+\verb/\alkene*{HOOC}{CH3}{NH2}{NO2}/ & \alkene*{HOOC}{CH3}{NH2}{NO2} \\
+\verb/\alkylidenel{CH3CH2}{O}{CH3}/ & \alkylidenel{CH3CH2}{O}{CH3} \\
+\verb/\alkylidener{CH3CH2}{O}{CH3}/ & \alkylidener{CH3CH2}{O}{CH3}
+\end{examples}
+
+\cs{alkene}\verb/{A}{B}{C}{D}/ takes the substituents in the order upper left, lower left, upper right, lower right.
+\cs{alkylidenel}\verb/{A}{X}{B}/ puts A and B on the carbon at the left and X at the other end of the double bond.
+\cs{alkylidener} is its mirror image.
+With \texttt{*}, the bonds open at $60^\circ$ instead of $45^\circ$.
+
+\subsection{Quinone}
+
+\begin{examples}
+\verb/\quinone{O}{O}/ & \quinone{O}{O}
+\end{examples}
+
+\subsection{Benzene with substituents at given positions}
+
+\cs{substbenzene}\verb/{positions}{X1}{X2}.../ puts substituents at the given positions.
+The positions are numbered clockwise from 1 (top) to 6.
+Give one substituent argument for each position, in the order the positions are written.
+
+\begin{examples}
+\verb/\substbenzene{123456}{1}{2}{3}{4}{5}{6}/ & \substbenzene{123456}{1}{2}{3}{4}{5}{6} \\
+\verb/\substbenzene{135}{SO3H}{NH2}{O2N}/ & \substbenzene{135}{SO3H}{NH2}{O2N} \\
+\verb/\substbenzene{51}{O2N}{SO3H}/ & \substbenzene{51}{O2N}{SO3H} \\
+\verb/\substbenzene{1246}{OH}{NO2}{NO2}{O2N}/ & \substbenzene{1246}{OH}{NO2}{NO2}{O2N} \\
+\verb/\substbenzenecirc{16}{NH2}{O2N}/ & \substbenzenecirc{16}{NH2}{O2N}
+\end{examples}
+
+For substituents on the left (positions 5 and 6), write the bonding atom last, as in \verb/O2N/.
+
+\subsection{Disubstituted benzene with an unspecified position}
+
+\begin{examples}
+\verb/\anydisubst{CH2OCOCH3}{COOCH3}/ & \anydisubst{CH2OCOCH3}{COOCH3} \\
+\verb/\anydisubstcirc{CH3}{CH3}/ & \anydisubstcirc{CH3}{CH3}
+\end{examples}
+
+The second substituent is attached by a bond drawn across the ring, showing that its position (ortho, meta or para) is not specified.
+
+\subsection{Double bonds on the other sides}
+
+A \verb/!/ right after the name of a command that draws a ring puts the double bonds on the other three sides.
+With \verb/*/, write \verb/!/ first.
+\begin{examples}
+\verb/\benzene!/ & \benzene! \\
+\verb/\benzene!*/ & \benzene!* \\
+\verb/\phenyl!*{CH3}/ & \phenyl!*{CH3} \\
+\verb/\ophenyl!{COOH}{OH}/ & \ophenyl!{COOH}{OH} \\
+\verb/\substbenzene!{135}{SO3H}{NH2}{O2N}/ & \substbenzene!{135}{SO3H}{NH2}{O2N}
+\end{examples}
+
+\section{Combining with \pkg{chemfig}}
+
+With \pkg{chemfig} loaded, a \cs{chemfig} formula can be given as a substituent.
+In the example below, the bond length and line width of \pkg{chemfig} are matched to this package in the preamble.
+With \verb+fixed length=true+, \verb+atom sep+ is the length of the bonds rather than the distance between the atoms.
+\begin{verbatim}
+\setchemfig{fixed length=true, atom sep=.8em,
+  bond offset=1pt, bond style={line width=.5pt}}
+\end{verbatim}
+\begin{examples}
+\verb/\phenyl{\chemfig{CH(-[2]CH_3)-CH_3}}/ & \phenyl{\chemfig{CH(-[2]CH_3)-CH_3}}
+\end{examples}
+
+\section{Font size and colour}
+
+The formulae scale with the current font size, line width included, but lines are never thinner than 0.4pt.
+They are drawn in the current text colour.
+
+\begin{examples}
+\verb/{\small \phenyl*{CH3}}/ & {\small \phenyl*{CH3}} \\
+\verb/{\large \phenyl*{CH3}}/ & {\large \phenyl*{CH3}} \\
+\verb/{\color{red}\phenyl*{CH3}}/ & {\color{red}\phenyl*{CH3}}
+\end{examples}
+
+\section{In chemical equations}
+
+\noindent\begin{minipage}{\linewidth}
+\parindent1zw\indent The commands also work in math mode.
+A formula with a benzene ring is placed so that the centre of the ring is on the math axis (the height of the centre of ``$+$''), so the rings line up in a chemical equation.
+\begin{verbatim}
+\begin{align*}
+&\ophenyl{COOH}{OH} + \ce{(CH3CO)2O} \ce{->}
+  \ophenyl{COOH}{OCOCH3} + \ce{CH3COOH}\\
+&\alkene{CH3-CH2}{CH3}{COOH}{CHO} \ce{->[O3]}
+  \alkylidenel{CH3-CH2}{O}{CH3} + \alkylidener{COOH}{O}{CHO}
+\end{align*}
+\end{verbatim}
+\begin{align*}
+&\ophenyl{COOH}{OH} + \ce{(CH3CO)2O} \ce{->}
+  \ophenyl{COOH}{OCOCH3} + \ce{CH3COOH}\\
+&\alkene{CH3-CH2}{CH3}{COOH}{CHO} \ce{->[O3]}
+  \alkylidenel{CH3-CH2}{O}{CH3} + \alkylidener{COOH}{O}{CHO}
+\end{align*}
+\end{minipage}
+
+\end{document}

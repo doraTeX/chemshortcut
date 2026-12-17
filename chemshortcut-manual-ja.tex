@@ -1,0 +1,202 @@
+% chemshortcut 取扱説明書（日本語版）
+% uplatex chemshortcut-manual-ja.tex（2 回）→ dvipdfmx chemshortcut-manual-ja.dvi
+\documentclass[uplatex,dvipdfmx,a4paper,10pt]{jsarticle}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{chemfig}
+\usepackage{chemshortcut}
+\setchemfig{fixed length=true, atom sep=.8em, bond offset=1pt, bond style={line width=.5pt}}
+\usepackage{array}
+
+\title{\textsf{chemshortcut} パッケージ取扱説明書}
+\date{2026年12月16日　v1.0}
+\author{}
+
+\newcommand\pkg[1]{\textsf{#1}}
+\newcommand\cs[1]{\texttt{\char`\\#1}}
+% 命令の書き方と組版結果を並べる表
+\newenvironment{examples}
+  {\par\nopagebreak\smallskip\noindent\renewcommand\arraystretch{1.5}%
+   \begin{tabular}{@{}>{\raggedright\arraybackslash}p{.5\linewidth}l@{}}
+   \hline 入力 & 出力 \\ \hline}
+  {\\ \hline\end{tabular}\par\medskip}
+
+\begin{document}
+\maketitle
+
+\section{概要}
+
+\pkg{chemshortcut} は，ベンゼン環や C=C 二重結合を含む構造式を，本文や化学反応式の中に短い命令で描くための \LaTeX\ パッケージです。
+置換基は \pkg{mhchem} の \cs{ce} で組まれるので，\verb/CH3/ と書けば \ce{CH3} と出力されます。
+
+\section{読み込み}
+
+プリアンブルで次のように読み込みます。
+\begin{verbatim}
+\usepackage{chemshortcut}
+\end{verbatim}
+pdf\LaTeX{}・Lua\LaTeX{}・p\LaTeX{}・up\LaTeX\ で使えます。
+p\LaTeX{}・up\LaTeX\ では，文書クラスに \texttt{dvipdfmx} オプションを付けてください。
+
+このパッケージは \pkg{tikz} と \pkg{mhchem} を読み込みます。
+\pkg{mhchem} をまだ読み込んでいなければ \texttt{version=4} で読み込み，先に読み込んであればその設定のまま使います。
+
+\subsection*{オプション}
+\begin{description}
+\item[\texttt{oldce}] \pkg{mhchem} を \texttt{version=3} で読み込みます。
+\end{description}
+
+\section{置換基の書き方}
+
+置換基の引数は \cs{ce} の記法で書きます。
+\texttt{version=4} では，\verb/CH3-CH2/ のように空白を入れずに書くと単結合の線（\ce{CH3-CH2}）になります。
+
+\section{注意}
+\enlargethispage{2\baselineskip}
+
+構造式は 1 つの箱として組まれ，途中では改行されません。
+行に収まらないときは，式の前後で改行するか，文字を小さくしてください。
+
+和文と続けて書くと，間に和欧文間の空き（\cs{xkanjiskip}）が入ります。
+引数のない \cs{benzene} などの直後に和文を続けるときは，\verb/\benzene{}です/ のように \verb/{}/ を付けます。
+
+\section{命令一覧}
+
+\subsection{ベンゼン}
+
+\begin{examples}
+\verb/\benzene/ & \benzene \\
+\verb/\benzene*/ & \benzene* \\
+\verb/\benzenecirc/ & \benzenecirc \\
+\verb/\benzenecirc*/ & \benzenecirc*
+\end{examples}
+
+\texttt{*} を付けると縦向きになります。
+名前の最後に \texttt{circ} を付けた命令は，環の中を円で描きます。
+以下の命令でも同じです。
+
+\subsection{フェニル基}
+
+\begin{examples}
+\verb/\phenyl{CH3}/ & \phenyl{CH3} \\
+\verb/\phenyl*{CH3}/ & \phenyl*{CH3} \\
+\verb/\phenyl**{CH3}/ & \phenyl**{CH3} \\
+\verb/\phenylcirc*{CH3}/ & \phenylcirc*{CH3}
+\end{examples}
+
+\cs{phenyl} は横向きの環の右に，\texttt{*} は上に，\texttt{**} は右上に置換基を付けます。
+
+\subsection{二置換ベンゼン}
+
+\begin{examples}
+\verb/\ophenyl{COOH}{OH}/ & \ophenyl{COOH}{OH} \\
+\verb/\ophenyl*{COOH}{OH}/ & \ophenyl*{COOH}{OH} \\
+\verb/\mphenyl{OH}{CH3}/ & \mphenyl{OH}{CH3} \\
+\verb/\pphenyl{CH3}{OH}/ & \pphenyl{CH3}{OH} \\
+\verb/\pphenyl*{OH}{CH3}/ & \pphenyl*{OH}{CH3}
+\end{examples}
+
+\subsection{二重結合}
+
+\begin{examples}
+\verb/\alkene{HOOC}{CH3}{NH2}{NO2}/ & \alkene{HOOC}{CH3}{NH2}{NO2} \\
+\verb/\alkene*{HOOC}{CH3}{NH2}{NO2}/ & \alkene*{HOOC}{CH3}{NH2}{NO2} \\
+\verb/\alkylidenel{CH3CH2}{O}{CH3}/ & \alkylidenel{CH3CH2}{O}{CH3} \\
+\verb/\alkylidener{CH3CH2}{O}{CH3}/ & \alkylidener{CH3CH2}{O}{CH3}
+\end{examples}
+
+\cs{alkene}\verb/{A}{B}{C}{D}/ は，左上・左下・右上・右下の順に置換基を書きます。
+\cs{alkylidenel}\verb/{A}{X}{B}/ は左の炭素に A と B，二重結合の先に X を付けます。
+\cs{alkylidener} はその左右反転です。
+\texttt{*} を付けると，結合の開きが $45^\circ$ から $60^\circ$ になります。
+
+\subsection{キノン}
+
+\begin{examples}
+\verb/\quinone{O}{O}/ & \quinone{O}{O}
+\end{examples}
+
+\subsection{置換位置を指定したベンゼン}
+
+\cs{substbenzene}\verb/{位置}{X1}{X2}.../ は，指定した位置に置換基を付けます。
+位置は上を 1 として時計回りに 6 までの番号で書きます。
+置換基の引数は位置の数だけ，位置を書いた順に書きます。
+
+\begin{examples}
+\verb/\substbenzene{123456}{1}{2}{3}{4}{5}{6}/ & \substbenzene{123456}{1}{2}{3}{4}{5}{6} \\
+\verb/\substbenzene{135}{SO3H}{NH2}{O2N}/ & \substbenzene{135}{SO3H}{NH2}{O2N} \\
+\verb/\substbenzene{51}{O2N}{SO3H}/ & \substbenzene{51}{O2N}{SO3H} \\
+\verb/\substbenzene{1246}{OH}{NO2}{NO2}{O2N}/ & \substbenzene{1246}{OH}{NO2}{NO2}{O2N} \\
+\verb/\substbenzenecirc{16}{NH2}{O2N}/ & \substbenzenecirc{16}{NH2}{O2N}
+\end{examples}
+
+左側（5・6 の位置）の置換基は，\verb/O2N/ のように結合する原子が右に来る順で書くと自然に見えます。
+
+\subsection{置換位置が決まっていない二置換体}
+
+\begin{examples}
+\verb/\anydisubst{CH2OCOCH3}{COOCH3}/ & \anydisubst{CH2OCOCH3}{COOCH3} \\
+\verb/\anydisubstcirc{CH3}{CH3}/ & \anydisubstcirc{CH3}{CH3}
+\end{examples}
+
+2 つ目の置換基は環を横切る結合の先に付き，位置がオルト・メタ・パラのどれとも決まっていないことを表します。
+
+\subsection{二重結合の位置を反転する}
+
+環を描く命令の名前の直後に \verb/!/ を付けると，二重結合を残りの 3 辺に描きます。
+\verb/*/ と一緒に使うときは \verb/!/ を先に書きます。
+\begin{examples}
+\verb/\benzene!/ & \benzene! \\
+\verb/\benzene!*/ & \benzene!* \\
+\verb/\phenyl!*{CH3}/ & \phenyl!*{CH3} \\
+\verb/\ophenyl!{COOH}{OH}/ & \ophenyl!{COOH}{OH} \\
+\verb/\substbenzene!{135}{SO3H}{NH2}{O2N}/ & \substbenzene!{135}{SO3H}{NH2}{O2N}
+\end{examples}
+
+\section{\pkg{chemfig} と組み合わせる}
+
+\pkg{chemfig} を読み込めば，置換基の引数に \cs{chemfig} の構造式を書けます。
+下の例では，結合の長さと線の太さをこのパッケージに合わせるため，プリアンブルで次のように設定しています。
+\verb+fixed length=true+ で，原子の間隔ではなく結合の長さを \verb+atom sep+ に固定します。
+\begin{verbatim}
+\setchemfig{fixed length=true, atom sep=.8em,
+  bond offset=1pt, bond style={line width=.5pt}}
+\end{verbatim}
+\begin{examples}
+\verb/\phenyl{\chemfig{CH(-[2]CH_3)-CH_3}}/ & \phenyl{\chemfig{CH(-[2]CH_3)-CH_3}}
+\end{examples}
+
+\section{文字の大きさと色}
+
+構造式はその場の文字の大きさに合わせて，線の太さも含めて拡大・縮小されます。
+ただし線は 0.4pt より細くしません。
+色もその場の文字色になります。
+
+\begin{examples}
+\verb/{\small \phenyl*{CH3}}/ & {\small \phenyl*{CH3}} \\
+\verb/{\large \phenyl*{CH3}}/ & {\large \phenyl*{CH3}} \\
+\verb/{\color{red}\phenyl*{CH3}}/ & {\color{red}\phenyl*{CH3}}
+\end{examples}
+
+\section{反応式の中で使う}
+
+\noindent\begin{minipage}{\linewidth}
+\parindent1zw\indent 数式の中でもそのまま使えます。
+ベンゼン環のある構造式は，環の中心が数式の軸（「$+$」の中心の高さ）に揃うように置かれるので，反応式の中で環の高さが揃います。
+\begin{verbatim}
+\begin{align*}
+&\ophenyl{COOH}{OH} + \ce{(CH3CO)2O} \ce{->}
+  \ophenyl{COOH}{OCOCH3} + \ce{CH3COOH}\\
+&\alkene{CH3-CH2}{CH3}{COOH}{CHO} \ce{->[O3]}
+  \alkylidenel{CH3-CH2}{O}{CH3} + \alkylidener{COOH}{O}{CHO}
+\end{align*}
+\end{verbatim}
+\begin{align*}
+&\ophenyl{COOH}{OH} + \ce{(CH3CO)2O} \ce{->}
+  \ophenyl{COOH}{OCOCH3} + \ce{CH3COOH}\\
+&\alkene{CH3-CH2}{CH3}{COOH}{CHO} \ce{->[O3]}
+  \alkylidenel{CH3-CH2}{O}{CH3} + \alkylidener{COOH}{O}{CHO}
+\end{align*}
+\end{minipage}
+
+\end{document}

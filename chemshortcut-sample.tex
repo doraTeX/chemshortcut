@@ -1,0 +1,465 @@
+% chemshortcut.sty のサンプル
+% pdflatex / lualatex / platex / uplatex（+ dvipdfmx）のどれでもコンパイルできる。
+\RequirePackage{iftex}
+\ifpTeX
+  \def\SampleClassOptions{dvipdfmx,autodetect-engine,a4paper,10pt,ja=standard}
+\else
+  \def\SampleClassOptions{autodetect-engine,a4paper,10pt,ja=standard}
+\fi
+\expandafter\documentclass\expandafter[\SampleClassOptions]{bxjsarticle}
+\geometry{margin=15mm}
+\usepackage{amsmath}
+\usepackage{chemfig}
+\usepackage[version=4]{mhchem}
+\usepackage{chemshortcut}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable}
+\pagestyle{empty}
+
+% chemfig の設定（構造式の線幅などをそろえる）
+\setchemfig{fixed length=true, atom sep=1.14em, bond offset=1pt, bond style={line width=.5pt}, double bond sep=2.2pt}
+\renewcommand*\printatom[1]{\ensuremath{\mathrm{#1}}}
+
+\newcommand\br[1]{\par\vspace{#1\baselineskip}}
+
+\begin{document}
+
+\noindent\textbf{【基本的な使い方】}
+\begin{itemize}
+\item \verb/\benzene, \benzene*/ ⇒ \benzene, \benzene*
+\item \verb/\benzenecirc, \benzenecirc*/ ⇒ \benzenecirc, \benzenecirc*
+\item \verb/\phenyl{CH3}/ ⇒ \phenyl{CH3}
+\item \verb/\phenyl*{CH3}/ ⇒ \phenyl*{CH3}
+\item \verb/\phenyl**{CH3}/ ⇒ \phenyl**{CH3}
+\item \verb/\phenylcirc{CH3}/ ⇒ \phenylcirc{CH3}
+\item \verb/\phenylcirc*{CH3}/ ⇒ \phenylcirc*{CH3}
+\item \verb/\phenylcirc**{CH3}/ ⇒ \phenylcirc**{CH3}
+\item \verb/\ophenyl{COOH}{OH}/ ⇒ \ophenyl{COOH}{OH}
+\item \verb/\ophenyl*{COOH}{OH}/ ⇒ \ophenyl*{COOH}{OH}
+\item \verb/\ophenylcirc{COOH}{OH}/ ⇒ \ophenylcirc{COOH}{OH}
+\item \verb/\ophenylcirc*{COOH}{OH}/ ⇒ \ophenylcirc*{COOH}{OH}
+\item \verb/\mphenyl{OH}{CH3}/ ⇒ \mphenyl{OH}{CH3}
+\item \verb/\mphenylcirc{OH}{CH3}/ ⇒ \mphenylcirc{OH}{CH3}
+\item \verb/\pphenyl{CH3}{OH}/ ⇒ \pphenyl{CH3}{OH}
+\item \verb/\pphenyl*{OH}{CH3}/ ⇒ \pphenyl*{OH}{CH3}
+\item \verb/\pphenylcirc{CH3}{OH}/ ⇒ \pphenylcirc{CH3}{OH}
+\item \verb/\pphenylcirc*{OH}{CH3}/ ⇒ \pphenylcirc*{OH}{CH3}
+\item \verb/\alkene{HOOC}{CH3}{NH2}{NO2}/ ⇒ \alkene{HOOC}{CH3}{NH2}{NO2} （$45^\circ$の開き方）
+\item \verb/\alkene*{HOOC}{CH3}{NH2}{NO2}/ ⇒ \alkene*{HOOC}{CH3}{NH2}{NO2} （$60^\circ$の開き方）
+\item \verb/\alkylidenel{CH3CH2}{O}{CH3}/ ⇒ \alkylidenel{CH3CH2}{O}{CH3} （$45^\circ$の開き方）
+\item \verb/\alkylidenel*{CH3CH2}{O}{CH3}/ ⇒ \alkylidenel*{CH3CH2}{O}{CH3} （$60^\circ$の開き方）
+\item \verb/\alkylidener{CH3CH2}{O}{CH3}/ ⇒ \alkylidener{CH3CH2}{O}{CH3} （$45^\circ$の開き方）
+\item \verb/\alkylidener*{CH3CH2}{O}{CH3}/ ⇒ \alkylidener*{CH3CH2}{O}{CH3} （$60^\circ$の開き方）
+\item \verb/\quinone{O}{O}/ ⇒ \quinone{O}{O}
+\item \verb/\anydisubst{CH2OCOCH3}{COOCH3}/ ⇒ \anydisubst{CH2OCOCH3}{COOCH3}
+\item \verb/\anydisubstcirc{CH3}{CH3}/ ⇒ \anydisubstcirc{CH3}{CH3}
+\end{itemize}
+
+
+
+\br{1}
+
+\noindent\textbf{【応用例】}
+
+\begin{align*}
+& \ophenyl{COOH}{OH} + \ce{(CH3CO)2O ->}
+  \ophenyl{COOH}{OCOCH3} + \ce{CH3COOH}\\
+& \ophenyl*{COOH}{OH} + \ce{CH3OH ->[H2SO4][\Delta]}
+  \ophenyl*{COOCH3}{OH} + \ce{H2O}\\
+& \alkene{CH3-CH2}{CH3}{COOH}{CH3} \ce{->[O3][\hspace{3em}]}
+  \alkylidenel{CH3-CH2}{O}{CH3} + \alkylidener{COOH}{O}{CH3}\\
+& \benzene* + \ce{HNO3 ->[H2SO4][\Delta]}
+  \phenyl**{NO2} + \ce{H2O}\\
+& 2\,\phenyl*{NO2} + \ce{3Sn + 14HCl ->}
+  2\,\phenyl*{NH3Cl} + \ce{3SnCl4 + 4H2O}
+\end{align*}
+
+\br{1}
+
+
+\newpage
+
+\noindent\textbf{【ベンゼンの一置換体】}\nopagebreak
+
+\br{.5}
+
+1これは\substbenzene{1}{CH2COOCH3}と\substbenzenecirc{1}{CH2COOCH3}です。
+
+\br{.5}
+
+2これは\substbenzene{2}{CH2COOCH3}と\substbenzenecirc{2}{CH2COOCH3}です。
+
+\br{.5}
+
+3これは\substbenzene{3}{CH2COOCH3}と\substbenzenecirc{3}{CH2COOCH3}です。
+
+\br{.5}
+
+4これは\substbenzene{4}{CH2COOCH3}と\substbenzenecirc{4}{CH2COOCH3}です。
+
+\br{.5}
+
+5これは\substbenzene{5}{CH3-CONH }と\substbenzenecirc{5}{CH3-CONH }です。
+
+\br{.5}
+
+6これは\substbenzene{6}{CH3-CONH }と\substbenzenecirc{6}{CH3-CONH }です。
+
+\br{1}
+
+\noindent\textbf{【ベンゼンの二置換体】}\nopagebreak
+
+\br{.5}
+
+12これは\substbenzene{12}{SO3H}{NH2}と\substbenzenecirc{12}{SO3H}{NH2}です。
+
+%\br{.5}
+%
+%21これは\substbenzene{21}{SO3H}{NH2}と\substbenzenecirc{21}{SO3H}{NH2}です。
+
+\br{.5}
+
+13これは\substbenzene{13}{SO3H}{NH2}と\substbenzenecirc{13}{SO3H}{NH2}です。
+
+%\br{.5}
+%
+%31これは\substbenzene{31}{SO3H}{NH2}と\substbenzenecirc{31}{SO3H}{NH2}です。
+
+\br{.5}
+
+14これは\substbenzene{14}{SO3H}{NH2}と\substbenzenecirc{14}{SO3H}{NH2}です。
+
+%\br{.5}
+%
+%41これは\substbenzene{41}{SO3H}{NH2}と\substbenzenecirc{41}{SO3H}{NH2}です。
+
+\br{.5}
+
+15これは\substbenzene{15}{NH2}{O2N}と\substbenzenecirc{15}{NH2}{O2N}です。
+
+%\br{.5}
+%
+%51これは\substbenzene{51}{H2N}{NO2}と\substbenzenecirc{51}{H2N}{NO2}です。
+
+\br{.5}
+
+16これは\substbenzene{16}{NH2}{O2N}と\substbenzenecirc{16}{NH2}{O2N}です。
+
+%\br{.5}
+%
+%61これは\substbenzene{61}{H2N}{NO2}と\substbenzenecirc{61}{H2N}{NO2}です。
+
+\br{.5}
+
+23これは\substbenzene{23}{NH2}{NO2}と\substbenzenecirc{23}{NH2}{NO2}です。
+
+%\br{.5}
+%
+%32これは\substbenzene{32}{NH2}{NO2}と\substbenzenecirc{32}{NH2}{NO2}です。
+
+%\br{.5}
+%
+%65これは\substbenzene{65}{O2N}{H2N}と\substbenzenecirc{65}{O2N}{H2N}です。
+
+24これは\substbenzene{24}{CH3}{NHCOCH3}と\substbenzenecirc{24}{CH3}{NHCOCH3}です。
+\br{.5}
+
+25これは\substbenzene{25}{CH3}{CH3CO}と\substbenzenecirc{25}{CH3}{CH3CO}です。
+\br{.5}
+
+26これは\substbenzene{26}{CH3}{CH3CO}と\substbenzenecirc{26}{CH3}{CH3CO}です。
+\br{.5}
+
+34これは\substbenzene{34}{CH2CHO}{CH2COOH}と\substbenzenecirc{34}{CH2CHO}{CH2COOH}です。
+\br{.5}
+
+35これは\substbenzene{35}{CH2CHO}{CH3CO}と\substbenzenecirc{35}{CH2CHO}{CH3CO}です。
+\br{.5}
+
+36これは\substbenzene{36}{CH2CHO}{CH3CO}と\substbenzenecirc{36}{CH2CHO}{CH3CO}です。
+\br{.5}
+
+45これは\substbenzene{45}{CH2-COOH}{CH3CO}と\substbenzenecirc{45}{CH2-COOH}{CH3CO}です。
+\br{.5}
+
+46これは\substbenzene{46}{CH2-COOH}{CH3CO}と\substbenzenecirc{46}{CH2-COOH}{CH3CO}です。
+\br{.5}
+
+56これは\substbenzene{56}{O2N}{H2N}と\substbenzenecirc{56}{O2N}{H2N}です。
+
+\br{1}
+
+\noindent\textbf{【ベンゼンの三置換体】}\nopagebreak
+
+\br{.5}
+
+123これは\substbenzene{123}{NO2}{COOH}{NH2}と\substbenzenecirc{123}{NO2}{COOH}{NH2}です。
+
+\br{1}
+
+124これは\substbenzene{124}{COOH}{NO2}{NH2}と\substbenzenecirc{124}{COOH}{NO2}{NH2}です。
+
+
+\br{1}
+
+125これは\substbenzene{125}{COOH}{NH2}{O2N}と\substbenzenecirc{125}{COOH}{NH2}{O2N}です。
+
+\br{1}
+
+126これは\substbenzene{126}{COOH}{NH2}{O2N}と\substbenzenecirc{126}{COOH}{NH2}{O2N}です。
+
+\br{1}
+
+134これは\substbenzene{134}{COOH}{NO2}{NH2}と\substbenzenecirc{134}{COOH}{NO2}{NH2}です。
+
+\br{1}
+
+135これは\substbenzene{135}{COOH}{NH2}{O2N}と\substbenzenecirc{135}{COOH}{NH2}{O2N}です。
+
+\br{1}
+
+136これは\substbenzene{136}{COOH}{NH2}{O2N}と\substbenzenecirc{136}{COOH}{NH2}{O2N}です。
+
+\br{1}
+
+145これは\substbenzene{145}{COOH}{NH2}{O2N}と\substbenzenecirc{145}{COOH}{NH2}{O2N}です。
+
+\br{1}
+
+146これは\substbenzene{146}{COOH}{NH2}{O2N}と\substbenzenecirc{146}{COOH}{NH2}{O2N}です。
+
+\br{1}
+
+156これは\substbenzene{156}{NO2}{H2N}{HOOC}と\substbenzenecirc{156}{NO2}{H2N}{HOOC}です。
+
+\br{1}
+
+234これは\substbenzene{234}{COOH}{CH2-COOH}{CH2CH2OH}と\substbenzenecirc{234}{COOH}{CH2-COOH}{CH2CH2OH}です。
+\br{1}
+235これは\substbenzene{235}{COOH}{CH2-COOH}{CH3-CO}と\substbenzenecirc{235}{COOH}{CH2-COOH}{CH3-CO}です。
+\br{1}
+236これは\substbenzene{236}{COOH}{CH2-COOH}{CH3-CO}と\substbenzenecirc{236}{COOH}{CH2-COOH}{CH3-CO}です。
+\br{1}
+245これは\substbenzene{245}{COOH}{CH2-COOH}{CH3-CO}と\substbenzenecirc{245}{COOH}{CH2-COOH}{CH3-CO}です。
+\br{1}
+246これは\substbenzene{246}{COOH}{CH2-COOH}{CH3-CO}と\substbenzenecirc{246}{COOH}{CH2-COOH}{CH3-CO}です。
+\br{1}
+256これは\substbenzene{256}{COOH}{HOOC-CH2}{CH3-CO}と\substbenzenecirc{256}{COOH}{HOOC-CH2}{CH3-CO}です。
+\br{1}
+345これは\substbenzene{345}{COOH}{CH2-COOH}{CH3-CO}と\substbenzenecirc{345}{COOH}{CH2-COOH}{CH3-CO}です。
+\br{1}
+346これは\substbenzene{346}{COOH}{CH2-COOH}{CH3-CO}と\substbenzenecirc{346}{COOH}{CH2-COOH}{CH3-CO}です。
+\br{1}
+
+356これは\substbenzene{356}{COOH}{H2N}{CH3-CO}と\substbenzenecirc{356}{COOH}{H2N}{CH3-CO}です。
+
+\br{1}
+456これは\substbenzene{456}{COOH}{H2N}{CH3-CO}と\substbenzenecirc{456}{COOH}{H2N}{CH3-CO}です。
+\br{1}
+
+
+
+\noindent\textbf{【ベンゼンの四置換体】}\nopagebreak
+
+\br{.5}
+
+1234これは\substbenzene{1234}{NO2}{COOH}{NH2}{SO3H}と\substbenzenecirc{1234}{NO2}{COOH}{NH2}{SO3H}です。
+
+\br{.5}
+
+1235これは\substbenzene{1235}{NO2}{COOH}{NH2}{HO3S}と\substbenzenecirc{1235}{NO2}{COOH}{NH2}{HO3S}です。
+
+\br{.5}
+
+1236これは\substbenzene{1236}{NO2}{COOH}{NH2}{HO3S}と\substbenzenecirc{1236}{NO2}{COOH}{NH2}{HO3S}です。
+
+\br{.5}
+
+1245これは\substbenzene{1245}{NO2}{COOH}{NH2}{HO3S}と\substbenzenecirc{1245}{NO2}{COOH}{NH2}{HO3S}です。
+
+\br{.5}
+
+1246これは\substbenzene{1246}{NO2}{COOH}{NH2}{HO3S}と\substbenzenecirc{1246}{NO2}{COOH}{NH2}{HO3S}です。
+
+\br{.5}
+
+1256これは\substbenzene{1256}{NO2}{COOH}{CH3-CH2 }{HO3S}と\substbenzenecirc{1256}{NO2}{COOH}{CH3-CH2 }{HO3S}です。
+
+\br{.5}
+
+1345これは\substbenzene{1345}{NO2}{COOH}{NH2}{HO3S}と\substbenzenecirc{1345}{NO2}{COOH}{NH2}{HO3S}です。
+
+\br{.5}
+
+1346これは\substbenzene{1346}{NO2}{COOH}{NH2}{HO3S}と\substbenzenecirc{1346}{NO2}{COOH}{NH2}{HO3S}です。
+
+\br{.5}
+
+1356これは\substbenzene{1356}{NO2}{COOH}{CH3-CH2 }{HO3S}と\substbenzenecirc{1356}{NO2}{COOH}{CH3-CH2 }{HO3S}です。
+
+\br{.5}
+
+1456これは\substbenzene{1456}{NO2}{COOH}{CH3-CH2 }{HO3S}と\substbenzenecirc{1456}{NO2}{COOH}{CH3-CH2 }{HO3S}です。
+
+\br{.5}
+2345これは\substbenzene{2345}{COOH}{NH2}{COOH}{CH3-CO}と\substbenzenecirc{2345}{COOH}{NH2}{COOH}{CH3-CO}です。
+\br{.5}
+
+2346これは\substbenzene{2346}{COOH}{NH2}{COOH}{CH3-CO}と\substbenzenecirc{2346}{COOH}{NH2}{COOH}{CH3-CO}です。
+\br{.5}
+
+2356これは\substbenzene{2356}{COOH}{NH2}{HOOC}{CH3-CO}と\substbenzenecirc{2356}{COOH}{NH2}{HOOC}{CH3-CO}です。
+\br{.5}
+
+2456これは\substbenzene{2456}{COOH}{NH2}{HOOC}{CH3-CO}と\substbenzenecirc{2456}{COOH}{NH2}{HOOC}{CH3-CO}です。
+
+\br{.5}
+
+3456これは\substbenzene{3456}{COOH}{NH2}{HOOC}{CH3-CO}と\substbenzenecirc{3456}{COOH}{NH2}{HOOC}{CH3-CO}です。
+
+
+\br{1}
+
+\noindent\textbf{【ベンゼンの五置換体】}\nopagebreak
+
+\br{.5}
+
+12345これは\substbenzene{12345}{SO3H}{NO2}{NH2}{COO-}{H2N}と\substbenzenecirc{12345}{SO3H}{NO2}{NH2}{COO-}{H2N}です。
+
+\br{.5}
+12346これは\substbenzene{12346}{SO3H}{NO2}{NH2}{COO-}{H2N}と\substbenzenecirc{12346}{SO3H}{NO2}{NH2}{COO-}{H2N}です。
+
+\br{.5}
+12356これは\substbenzene{12356}{SO3H}{NO2}{NH2}{O2N}{H2N}と\substbenzenecirc{12356}{SO3H}{NO2}{NH2}{O2N}{H2N}です。
+
+\br{.5}
+12456これは\substbenzene{12456}{SO3H}{NO2}{NH2}{O2N}{H2N}と\substbenzenecirc{12456}{SO3H}{NO2}{NH2}{O2N}{H2N}です。
+
+\br{.5}
+13456これは\substbenzene{13456}{SO3H}{NO2}{NH2}{O2N}{H2N}と\substbenzenecirc{13456}{SO3H}{NO2}{NH2}{O2N}{H2N}です。
+
+\br{.5}
+
+23456これは\substbenzene{23456}{NHCOCH3}{CH3}{COOH}{H2N}{CH3-CO}と\substbenzenecirc{23456}{NHCOCH3}{CH3}{COOH}{H2N}{CH3-CO}です。
+
+
+\br{1}
+
+\noindent\textbf{【ベンゼンの六置換体】}\nopagebreak
+
+\br{.5}
+
+123456これは\substbenzene{123456}{SO3H}{NO2}{NH2}{COO-}{H2N}{CH3-CH2}と\substbenzenecirc{123456}{SO3H}{NO2}{NH2}{COO-}{H2N}{CH3-CH2}です。
+
+
+\newpage
+
+
+\br{1}
+
+\noindent\textbf{【応用例】}\nopagebreak
+
+\begin{align*}
+\phenyl*{OH} + \ce{3Br2 -> } \substbenzene{1246}{OH}{Br}{Br}{Br} \ce{ v + 3HBr}
+\end{align*}
+
+\begin{align*}
+\phenyl*{OH} + \ce{3HNO3 -> } \substbenzene{1246}{OH}{NO2}{NO2}{O2N} \ce{  + 3H2O}
+\end{align*}
+
+
+\br{.5}
+
+\subsection*{chemfigとの合わせ技}
+\br{.5}
+
+これは\phenyl{\chemfig{CH (-[2]CH_3)(-[6]CH_3)}} です。
+
+\br{.5}
+
+これは\phenyl{\chemfig{C (-[2]CH_3)(-[6]CH_3) - O - O - H}} です。
+
+
+\br{.5}
+
+これは\phenyl{\chemfig{CH (-[2]CH_3) - CH_3}} です。
+
+\br{.5}
+
+これは\hspace{18pt}\phenyl*{\llap{\ce{CH3\bond{-}}} CH-CH3}です。
+
+\br{.5}
+
+これは\hspace{18pt}\phenyl*{\llap{\ce{CH3\bond{-}}}\chemfig{C(-[2] O -[2] O -[2]H)}\bond{-}CH3} です。
+
+\br{.5}
+
+これは\hspace{18pt}\phenyl*{\llap{\ce{CH3\bond{-}}}\chemfig{C(-[2] O - O - H) - CH_3}} です。
+
+\br{.5}
+
+これは\ophenyl{\chemfig{C (=[2]O) -  O - CH_3}}{\chemfig{O - C(=[6]O) - CH_2 -}\!\!\raisebox{.7pt}{\benzene}}です。
+
+\br{.5}
+
+これは\ophenyl{\chemfig{C(=[2]O) -[:-35,1.2]O}}{\chemfig{C(=[6]O) -[:35,1.1]}}です。
+
+\br{1}
+
+
+\begin{tcolorbox}[title=\textbf{tcolorboxとの併用実験},breakable]
+\begin{align*}
+& \ophenyl{COOH}{OH} + \ce{(CH3CO)2O ->}
+  \ophenyl{COOH}{OCOCH3} + \ce{CH3COOH}\\
+& \ophenyl*{COOH}{OH} + \ce{CH3OH ->[H2SO4][\Delta]}
+  \ophenyl*{COOCH3}{OH} + \ce{H2O}\\
+& \alkene{CH3-CH2}{CH3}{COOH}{CH3} \ce{->[O3][\hspace{3em}]}
+  \alkylidenel{CH3-CH2}{O}{CH3} + \alkylidener{COOH}{O}{CH3}\\
+& \benzene* + \ce{HNO3 ->[H2SO4][\Delta]}
+  \phenyl**{NO2} + \ce{H2O}\\
+& 2\,\phenyl*{NO2} + \ce{3Sn + 14HCl ->}
+  2\,\phenyl*{NH3Cl} + \ce{3SnCl4 + 4H2O}
+\end{align*}
+
+
+\begin{align*}
+\phenyl*{OH} + \ce{3Br2 -> } \substbenzene{1246}{OH}{Br}{Br}{Br} \ce{ v + 3HBr}
+\end{align*}
+
+\begin{align*}
+\phenyl*{OH} + \ce{3HNO3 -> } \substbenzene{1246}{OH}{NO2}{NO2}{O2N} \ce{  + 3H2O}
+\end{align*}
+
+
+\br{.5}
+
+これは\phenyl{\chemfig{CH (-[2]CH_3)(-[6]CH_3)}} です。
+
+\br{.5}
+
+これは\phenyl{\chemfig{C (-[2]CH_3)(-[6]CH_3) - O - O - H}} です。
+
+
+\br{.5}
+
+これは\phenyl{\chemfig{CH (-[2]CH_3) - CH_3}} です。
+
+\br{.5}
+
+これは\hspace{18pt}\phenyl*{\llap{\ce{CH3\bond{-}}} CH-CH3}です。
+
+\br{.5}
+
+これは\hspace{18pt}\phenyl*{\llap{\ce{CH3\bond{-}}}\chemfig{C(-[2] O -[2] O -[2]H)}\bond{-}CH3} です。
+
+\br{.5}
+
+これは\hspace{18pt}\phenyl*{\llap{\ce{CH3\bond{-}}}\chemfig{C(-[2] O - O - H) - CH_3}} です。
+
+\br{.5}
+
+これは\ophenyl{\chemfig{C (=[2]O) -  O - CH_3}}{\chemfig{O - C(=[6]O) - CH_2 -}\!\!\raisebox{.7pt}{\benzene}}です。
+\end{tcolorbox}
+
+
+\end{document}
