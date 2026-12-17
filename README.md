@@ -49,6 +49,10 @@ The package loads `tikz` and `mhchem`. If mhchem is not loaded yet, it is loaded
 
 The manuals are compiled with upLaTeX and dvipdfmx.
 
+## See also
+
+An introductory article in Japanese: https://doratex.hatenablog.jp/entry/20261218/1797535458
+
 ## License
 
 MIT License. See `LICENSE`.
