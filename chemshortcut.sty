@@ -1,0 +1,655 @@
+%% chemshortcut.sty
+%% Shortcut commands for drawing structural formulae (benzene rings, C=C double bonds, etc.).
+%% Works with pdflatex, lualatex, platex and uplatex.
+%%
+%% Commands:
+%%   \benzene, \benzene* (vertical)  (with an inner circle: \benzenecirc)
+%%   \phenyl{X}, \phenyl*{X}, \phenyl**{X}  (with an inner circle: \phenylcirc)
+%%   \ophenyl{X}{Y}, \ophenyl*{X}{Y}  (with an inner circle: \ophenylcirc)
+%%   \mphenyl{X}{Y}  (with an inner circle: \mphenylcirc)
+%%   \pphenyl{X}{Y}, \pphenyl*{X}{Y}  (with an inner circle: \pphenylcirc)
+%%   \alkene{A}{B}{C}{D}: double bond C=C (A upper left, B lower left, C upper right, D lower right)
+%%   \alkylidenel{A}{X}{B}: R2C=X, with A and B on the carbon at the left
+%%   \alkylidener{A}{X}{B}: X=CR2, with A and B on the carbon at the right
+%%   (the starred forms of these three open the bonds at 60 degrees instead of 45)
+%%   \quinone{X}{Y}: X and Y double-bonded at the left and right
+%%   \substbenzene{<positions>}{X1}...{Xn}  (with an inner circle: \substbenzenecirc)
+%%   \anydisubst{X}{Y}  (with an inner circle: \anydisubstcirc)
+%% A ! right after the name of a ring command puts the double bonds on the other three sides:
+%% \benzene!, \benzene!*, \phenyl!**{X}, \substbenzene!{135}{X}{Y}{Z}, ...
+%%
+%% Substituents are typeset with \ce (mhchem). If mhchem is not loaded yet, it is loaded with version=4.
+%% With the option oldce, it is loaded with version=3 instead.
+%% With (u)platex, pass the dvipdfmx option to the document class.
+%% The formulae scale with the current font size (they are designed for 10pt), including the line width;
+%% lines are never thinner than 0.4pt (below 8pt the line width stays at 0.4pt).
+%% Each formula is one box; next to Japanese characters pTeX and LuaTeX-ja put \xkanjiskip around it.
+%% A formula with a benzene ring is moved vertically so that the centre of the ring is on the math axis
+%% (the height of the centre of "+").
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{chemshortcut}[2026/12/16 v1.0 shortcut commands for structural formulae]
+
+%% Option oldce: load mhchem with version=3 (only if mhchem is not loaded yet).
+%% With version=3, " - " in \ce{CH3 - CH2} is a bond; with version=4, write \ce{CH3-CH2}.
+\def\chsc@mhchemversion{4}
+\DeclareOption{oldce}{\def\chsc@mhchemversion{3}}
+\ProcessOptions\relax
+
+\RequirePackage{tikz}
+\@ifpackageloaded{mhchem}{}{%
+  \RequirePackage[version=\chsc@mhchemversion]{mhchem}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Helpers %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newsavebox\chsc@boxA
+\newsavebox\chsc@boxB
+\newsavebox\chsc@strutbox
+\newdimen\chsc@dimV
+\newdimen\chsc@dimW
+\newsavebox\chsc@ringbox
+\newsavebox\chsc@formulabox
+%% \chsc@ringcentre: height of the centre of the ring drawn last, above the baseline of the formula
+%% (set globally by the ring drawings; \maxdimen when no ring has been drawn)
+\newdimen\chsc@ringcentre
+\global\chsc@ringcentre=\maxdimen
+
+%% \chsc@u: the length unit of all drawings, 1pt at a font size of 10pt.
+%% Every user command sets it from the current font size, so the formulae scale with the text.
+\newdimen\chsc@u
+%% Line width: .5\chsc@u, but never thinner than \chsc@minlinewidth (to avoid hairlines)
+\newdimen\chsc@lw
+\def\chsc@minlinewidth{.4pt}
+\def\chsc@setunit{%
+  \chsc@u=\f@size\p@ \divide\chsc@u10\relax
+  \chsc@lw=.5\chsc@u
+  \ifdim\chsc@lw<\chsc@minlinewidth\relax\chsc@lw=\chsc@minlinewidth\relax\fi}
+
+%% \chsc@strut{<extra height>}{<extra depth>}{<content>}
+%% Typesets the content together with an invisible strut that adds the extra height and depth.
+\long\def\chsc@strut#1#2#3{%
+  \begingroup
+    \sbox\chsc@strutbox{#3}%
+    \vrule\@width\z@
+      \@height\dimexpr\ht\chsc@strutbox+#1\relax
+      \@depth\dimexpr\dp\chsc@strutbox+#2\relax
+    \usebox\chsc@strutbox
+  \endgroup}
+
+%% \chsc@max{<box1>}{<box2>}: sets \chsc@dimW to the larger of the two box widths.
+\def\chsc@max#1#2{%
+  \ifdim\wd#1>\wd#2\relax
+    \chsc@dimW=\wd#1\relax
+  \else
+    \chsc@dimW=\wd#2\relax
+  \fi}
+
+%% \chsc@ifflip{<code>}: reads an optional ! (double bonds on the other three sides of the ring), then runs <code>.
+%% A command used inside another one (as a piece of \substbenzene, for example) keeps the setting of the outer one.
+\newif\ifchsc@flip
+\newif\ifchsc@fliplock
+\def\chsc@ifflip#1{%
+  \@ifnextchar!%
+    {\chsc@fliptrue\chsc@fliplocktrue\@firstoftwo{#1}}%
+    {\ifchsc@fliplock\else\chsc@flipfalse\fi\chsc@fliplocktrue#1}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Drawing parts %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\tikzset{
+  chsc/.style={line width=\chsc@lw, x=.1\chsc@u, y=.1\chsc@u, radius=75},
+}
+
+%% The drawings are lowered by 7\chsc@u (see below), so the centre of the ring is
+%% 2.75\chsc@u (horizontal ring) or 4.25\chsc@u (vertical ring) above the baseline.
+\def\chsc@hhex{\global\chsc@ringcentre=2.75\chsc@u\draw(0,96)--++(56,95)--++(114,0)--++(56,-95)--++(-56,-95)--++(-114,0)--cycle;}
+\def\chsc@hhex@lines{\ifchsc@flip\expandafter\chsc@hhex@lines@flip\else\expandafter\chsc@hhex@lines@std\fi}
+\def\chsc@hhex@lines@std{\draw
+  (26,96.5)--+(45,76.5)
+  (155,173)--+(45,-76.5)
+  (68,22)  --+(90,0);
+}
+%% The same lines on the other three sides (turned upside down)
+\def\chsc@hhex@lines@flip{\draw
+  (26,95.5)--+(45,-76.5)
+  (155,19) --+(45,76.5)
+  (68,170) --+(90,0);
+}
+\def\chsc@hhex@circ{\draw (111,97) circle;}
+
+\def\chsc@vhex{\global\chsc@ringcentre=4.25\chsc@u\draw(2,56)--++(0,110)--++(95,55)--++(95,-55)--++(0,-110)--++(-95,-55)--cycle;}
+%% The space taken by \chsc@vhex (including half the line width), with nothing drawn
+\def\chsc@vhex@space{\global\chsc@ringcentre=4.25\chsc@u\path(-.5,-1.5) rectangle (194.5,223.5);}
+\def\chsc@vhex@lines{\ifchsc@flip\expandafter\chsc@vhex@lines@flip\else\expandafter\chsc@vhex@lines@std\fi}
+\def\chsc@vhex@lines@std{\draw
+  (22,156) --+(76,44)
+  (22,66.5)--+(76,-44)
+  (173,67) --+(0,88);
+}
+%% The same lines on the other three sides (mirrored left to right)
+\def\chsc@vhex@lines@flip{\draw
+  (172,156) --+(-76,44)
+  (172,66.5)--+(-76,-44)
+  (21,67)   --+(0,88);
+}
+\def\chsc@vhex@circ{\draw (97,111) circle;}
+
+\def\chsc@hhex@right{\draw(223,97)--+(80,0);}
+\def\chsc@hhex@left{\draw(2,97)  --+(-80,0);}
+
+\def\chsc@vhex@one  {\draw(97,220) --+(0,89);}
+\def\chsc@vhex@two  {\draw(192,167)--+(76,44);}
+\def\chsc@vhex@three{\draw(192,57) --+(76,-44);}
+\def\chsc@vhex@four {\draw(97,5)   --+(0,-89);}
+\def\chsc@vhex@five {\draw(2,56)   --+(-76,-44);}
+\def\chsc@vhex@six  {\draw(2,166)  --+(-76,44);}
+
+\def\chsc@db@fortyfive@left{\draw
+  (0,0)  --+(44,44)
+  (0,160)--+(44,-44);
+}
+\def\chsc@db@fortyfive@right{\draw
+  (319,0)--+(-44,44)
+  (319,160)--+(-44,-44);
+}
+\def\chsc@db@sixty@left{\draw
+  (0,0)    --+ (31,53.6)
+  (0,177)  --+ (31,-53.6);
+}
+\def\chsc@db@sixty@right{\draw
+  (295,177)--+ (-31,-53.6)
+  (295,0)--+ (-31,53.6);
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Drawings %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Each drawing is made where it is used (not saved in advance),
+%% so that it follows the current font size, font and colour.
+
+%% \chsc@defpic{<name>}{<lowering>}{<drawing code>}
+\def\chsc@defpic#1#2#3{\@namedef{chsc@pic@#1}{\chsc@drawpic{#2}{#3}}}
+\def\chsc@drawpic#1#2{%
+  \raisebox{-#1\chsc@u}{\begin{tikzpicture}[chsc]#2\end{tikzpicture}}}
+
+%% A drawing with only the substituent bonds; the space of the ring is kept empty.
+\def\chsc@defemptyring#1#2{%
+  \chsc@defpic{#1}{7}{\chsc@vhex@space#2}}
+
+%%%% Benzene
+\chsc@defpic{benzene}{7}{\chsc@hhex\chsc@hhex@lines}
+\chsc@defpic{benzenecirc}{7}{\chsc@hhex\chsc@hhex@circ}
+\chsc@defpic{Benzene}{7}{\chsc@vhex\chsc@vhex@lines}
+\chsc@defpic{Benzenecirc}{7}{\chsc@vhex\chsc@vhex@circ}
+%%%% Phenyl
+\chsc@defpic{phenyl}{7}{\chsc@hhex\chsc@hhex@lines\chsc@hhex@right}
+\chsc@defpic{phenylcirc}{7}{\chsc@hhex\chsc@hhex@circ\chsc@hhex@right}
+\chsc@defpic{phenylstar}{7}{\chsc@vhex\chsc@vhex@lines\chsc@vhex@one}
+\chsc@defpic{phenylstarcirc}{7}{\chsc@vhex\chsc@vhex@circ\chsc@vhex@one}
+\chsc@defpic{phenylstarstar}{7}{\chsc@vhex\chsc@vhex@lines\chsc@vhex@two}
+\chsc@defpic{phenylstarstarcirc}{7}{\chsc@vhex\chsc@vhex@circ\chsc@vhex@two}
+\chsc@defpic{phenylthree}{7}{\chsc@vhex\chsc@vhex@lines\chsc@vhex@three}
+\chsc@defpic{phenylthreecirc}{7}{\chsc@vhex\chsc@vhex@circ\chsc@vhex@three}
+\chsc@defpic{phenylfour}{7}{\chsc@vhex\chsc@vhex@lines\chsc@vhex@four}
+\chsc@defpic{phenylfourcirc}{7}{\chsc@vhex\chsc@vhex@circ\chsc@vhex@four}
+\chsc@defpic{phenylfive}{7}{\chsc@vhex\chsc@vhex@lines\chsc@vhex@five}
+\chsc@defpic{phenylfivecirc}{7}{\chsc@vhex\chsc@vhex@circ\chsc@vhex@five}
+\chsc@defpic{phenylsix}{7}{\chsc@vhex\chsc@vhex@lines\chsc@vhex@six}
+\chsc@defpic{phenylsixcirc}{7}{\chsc@vhex\chsc@vhex@circ\chsc@vhex@six}
+\chsc@defemptyring{emptyphenylstar}{\chsc@vhex@one}
+\chsc@defemptyring{emptyphenylfour}{\chsc@vhex@four}
+\chsc@defemptyring{emptyphenylfive}{\chsc@vhex@five}
+\chsc@defemptyring{emptyphenylsix}{\chsc@vhex@six}
+%%%% Quinone
+\chsc@defpic{quinone}{7}{\chsc@hhex
+  \draw
+    (68,22)  --+(90,0)
+    (68,172) --+(90,0)
+    (221,106)--+(80,0)
+    (221,87) --+(80,0)
+    (5,106)  --+(-80,0)
+    (5,87)   --+(-80,0);}
+%%%% Ortho
+\chsc@defpic{ophenyl}{7}{\chsc@vhex\chsc@vhex@lines\chsc@vhex@two\chsc@vhex@three}
+\chsc@defpic{ophenylcirc}{7}{\chsc@vhex\chsc@vhex@circ\chsc@vhex@two\chsc@vhex@three}
+\chsc@defpic{ophenylstar}{7}{\chsc@vhex\chsc@vhex@lines\chsc@vhex@one\chsc@vhex@two}
+\chsc@defpic{ophenylstarcirc}{7}{\chsc@vhex\chsc@vhex@circ\chsc@vhex@one\chsc@vhex@two}
+\chsc@defpic{ophenylfivesix}{7}{\chsc@vhex\chsc@vhex@lines\chsc@vhex@five\chsc@vhex@six}
+\chsc@defpic{ophenylfivesixcirc}{7}{\chsc@vhex\chsc@vhex@circ\chsc@vhex@five\chsc@vhex@six}
+\chsc@defemptyring{emptyophenylfivesix}{\chsc@vhex@five\chsc@vhex@six}
+%%%% Meta
+\chsc@defpic{mphenyl}{7}{\chsc@vhex\chsc@vhex@lines\chsc@vhex@one\chsc@vhex@three}
+\chsc@defpic{mphenylcirc}{7}{\chsc@vhex\chsc@vhex@circ\chsc@vhex@one\chsc@vhex@three}
+%%%% Para
+\chsc@defpic{pphenyl}{7}{\chsc@hhex\chsc@hhex@lines\chsc@hhex@right\chsc@hhex@left}
+\chsc@defpic{pphenylcirc}{7}{\chsc@hhex\chsc@hhex@circ\chsc@hhex@right\chsc@hhex@left}
+\chsc@defpic{pphenylstar}{15.5}{\chsc@vhex\chsc@vhex@lines\chsc@vhex@one\chsc@vhex@four}
+\chsc@defpic{pphenylstarcirc}{15.5}{\chsc@vhex\chsc@vhex@circ\chsc@vhex@one\chsc@vhex@four}
+%%%% Double bonds
+\chsc@defpic{alkene}{4.6}{\chsc@db@fortyfive@left\chsc@db@fortyfive@right
+  \node at (155,44) {\smash{\ce{C=C}}};}
+\chsc@defpic{alkenestar}{5.8}{\chsc@db@sixty@left\chsc@db@sixty@right
+  \node at (140,55) {\smash{\ce{C=C}}};}
+\chsc@defpic{alkylidenel}{4.6}{\chsc@db@fortyfive@left
+  \node at (97,44) {\smash{\ce{C=}}\kern-4.3\chsc@u\relax};}
+\chsc@defpic{alkylidenelstar}{5.8}{\chsc@db@sixty@left
+  \node at (84,55) {\smash{\ce{C=}}\kern-4.3\chsc@u\relax};}
+\chsc@defpic{alkylidener}{4.6}{\chsc@db@fortyfive@right
+  \node at (219,44) {\smash{\kern-4.3\chsc@u\relax\ce{{}=C}}};}
+\chsc@defpic{alkylidenerstar}{5.8}{\chsc@db@sixty@right
+  \node at (207,55) {\smash{\kern-4.3\chsc@u\relax\ce{{}=C}}};}
+
+%% \chsc@pic{<name>}: typesets a drawing.
+\def\chsc@pic#1{\@nameuse{chsc@pic@#1}}
+
+%% \chsc@makering{<name>}: puts a ring drawing into \chsc@ringbox;
+%% inside \chsc@sbnoring the ring is replaced by an invisible one.
+%% \chsc@ring{<name>}: typesets it.
+\newif\ifchsc@drawring
+\chsc@drawringtrue
+\def\chsc@makering#1{%
+  \ifchsc@drawring
+    \sbox\chsc@ringbox{\chsc@pic{#1}}%
+  \else
+    \sbox\chsc@ringbox{\chsc@pic{empty\chsc@nocirc#1circ\@nil}}%
+  \fi}
+\def\chsc@ring#1{\chsc@makering{#1}\usebox\chsc@ringbox}
+\def\chsc@nocirc#1circ#2\@nil{#1}
+
+%% Typesets a substituent
+\def\chsc@ce#1{\ce{#1}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% User commands %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Each command is typeset as one box: \chsc@begin ... \chsc@end.
+%% In text the box is put in inline math, so that pTeX and LuaTeX-ja add \xkanjiskip
+%% next to Japanese characters; next to Latin text only the spaces written by the user appear.
+%% In math the box is an inner atom.
+%% If a ring was drawn, the box is lowered so that the centre of the ring is on the math axis.
+\def\chsc@begin{%
+  \relax
+  \edef\chsc@outerringcentre{\the\chsc@ringcentre}%
+  \global\chsc@ringcentre=\maxdimen
+  \ifmmode
+    \let\chsc@after\egroup
+    \mathinner\bgroup
+  \else
+    \leavevmode
+    \def\chsc@after{$}%
+    $\m@th
+  \fi
+  \setbox\chsc@formulabox\hbox\bgroup\chsc@setunit}
+\def\chsc@end{%
+  \egroup
+  \ifdim\chsc@ringcentre=\maxdimen
+    \box\chsc@formulabox
+  \else
+    \lower\dimexpr\chsc@ringcentre-\fontdimen22\textfont2\relax\box\chsc@formulabox
+  \fi
+  \global\chsc@ringcentre=\chsc@outerringcentre\relax
+  \chsc@after}
+
+%%%% Benzene (\benzene: horizontal, \benzene*: vertical)
+\DeclareRobustCommand\benzene{\chsc@begin\chsc@ifflip{%
+  \@ifstar{\chsc@benzene@v{Benzene}}{\chsc@benzene@h{benzene}}}}
+\DeclareRobustCommand\benzenecirc{\chsc@begin\chsc@ifflip{%
+  \@ifstar{\chsc@benzene@v{Benzenecirc}}{\chsc@benzene@h{benzenecirc}}}}
+\def\chsc@benzene@h#1{\chsc@strut{1\chsc@u}{1\chsc@u}{\chsc@ring{#1}}\chsc@end}
+\def\chsc@benzene@v#1{\chsc@strut{3\chsc@u}{3\chsc@u}{\chsc@ring{#1}}\chsc@end}
+
+%%%% Phenyl (\phenyl{X}, \phenyl*{X}, \phenyl**{X})
+%% #1: circ or empty
+\def\chsc@def@phenyl#1{%
+  \expandafter\DeclareRobustCommand\csname phenyl#1\endcsname{\chsc@begin\chsc@ifflip{%
+    \@ifstar{\csname chsc@phenyl#1@st\endcsname}{\csname chsc@phenyl#1@plain\endcsname}}}%
+  \expandafter\def\csname chsc@phenyl#1@st\endcsname{%
+    \@ifstar{\csname chsc@phenyl#1@twostar\endcsname}{\csname chsc@phenyl#1@onestar\endcsname}}%
+  %% Substituent to the right of a horizontal ring
+  \expandafter\def\csname chsc@phenyl#1@plain\endcsname##1{%
+    \chsc@strut{1\chsc@u}{1\chsc@u}{\chsc@ring{phenyl#1}}\chsc@ce{##1}\chsc@end}%
+  %% Substituent at position 1 (top)
+  \expandafter\def\csname chsc@phenyl#1@onestar\endcsname##1{%
+    \csname chsc@phenylone#1\endcsname{##1}\chsc@end}%
+  \expandafter\def\csname chsc@phenylone#1\endcsname##1{%
+    \chsc@ring{phenylstar#1}%
+    \kern2\chsc@u
+    \sbox\chsc@boxB{\kern-15.5\chsc@u\raisebox{26\chsc@u}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{##1}}}}%
+    \chsc@dimV=\dimexpr.5\wd\chsc@ringbox-12\chsc@u\relax
+    \ifdim\wd\chsc@boxB>\chsc@dimV
+      \chsc@dimW=\wd\chsc@boxB
+    \else
+      \chsc@dimW=\chsc@dimV
+    \fi
+    \makebox[\chsc@dimW][l]{\usebox\chsc@boxB}}%
+  %% Substituent at position 2 (upper right)
+  \expandafter\def\csname chsc@phenyl#1@twostar\endcsname##1{%
+    \csname chsc@phenyltwo#1\endcsname{##1}\chsc@end}%
+  \expandafter\def\csname chsc@phenyltwo#1\endcsname##1{%
+    \chsc@ring{phenylstarstar#1}%
+    \kern2\chsc@u
+    \sbox\chsc@boxB{\raisebox{12\chsc@u}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{##1}}}}%
+    \makebox[\wd\chsc@boxB][l]{\usebox\chsc@boxB}}%
+  %% Position 3 (lower right)
+  \expandafter\def\csname chsc@phenylthree#1\endcsname##1{%
+    \chsc@ring{phenylthree#1}%
+    \kern2\chsc@u
+    \sbox\chsc@boxB{\raisebox{-9\chsc@u}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{##1}}}}%
+    \makebox[\wd\chsc@boxB][l]{\usebox\chsc@boxB}}%
+  %% Position 4 (bottom)
+  \expandafter\def\csname chsc@phenylfour#1\endcsname##1{%
+    \chsc@makering{phenylfour#1}%
+    \raisebox{-8.5\chsc@u}{\usebox\chsc@ringbox}%
+    \kern2\chsc@u
+    \sbox\chsc@boxB{\kern-15.5\chsc@u\raisebox{-24\chsc@u}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{##1}}}}%
+    \chsc@dimV=\dimexpr.5\wd\chsc@ringbox-12\chsc@u\relax
+    \ifdim\wd\chsc@boxB>\chsc@dimV
+      \chsc@dimW=\wd\chsc@boxB
+    \else
+      \chsc@dimW=\chsc@dimV
+    \fi
+    \makebox[\chsc@dimW][l]{\usebox\chsc@boxB}}%
+  %% Position 5 (lower left)
+  \expandafter\def\csname chsc@phenylfive#1\endcsname##1{%
+    \raisebox{-9\chsc@u}{\chsc@strut{0\chsc@u}{3\chsc@u}{\chsc@ce{##1}}}%
+    \kern2\chsc@u
+    \chsc@ring{phenylfive#1}}%
+  %% Position 6 (upper left)
+  \expandafter\def\csname chsc@phenylsix#1\endcsname##1{%
+    \raisebox{12\chsc@u}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{##1}}}%
+    \kern2\chsc@u
+    \chsc@ring{phenylsix#1}}%
+}
+\chsc@def@phenyl{}
+\chsc@def@phenyl{circ}
+
+%%%% Quinone
+\DeclareRobustCommand\quinone[2]{\chsc@begin
+  \chsc@ce{#1}\chsc@strut{1\chsc@u}{1\chsc@u}{\chsc@pic{quinone}}\chsc@ce{#2}\chsc@end}
+
+%%%% Two substituents stacked at the right (boxA with zero width, boxB with the larger width)
+\def\chsc@twosubst@right{%
+  \chsc@max\chsc@boxA\chsc@boxB
+  \makebox[0\chsc@u][l]{\usebox\chsc@boxA}%
+  \makebox[\chsc@dimW][l]{\usebox\chsc@boxB}}
+
+%%%% Ortho, meta, para
+\def\chsc@def@omp#1{%
+  %% Ortho
+  \expandafter\DeclareRobustCommand\csname ophenyl#1\endcsname{\chsc@begin\chsc@ifflip{%
+    \@ifstar{\csname chsc@ophenyl#1@star\endcsname}{\csname chsc@ophenyl#1@plain\endcsname}}}%
+  \expandafter\def\csname chsc@ophenyl#1@plain\endcsname##1##2{%
+    \csname chsc@ophenyltwothree#1\endcsname{##1}{##2}\chsc@end}%
+  \expandafter\def\csname chsc@ophenyltwothree#1\endcsname##1##2{%
+    \chsc@ring{ophenyl#1}%
+    \kern2\chsc@u
+    \sbox\chsc@boxA{\raisebox{12\chsc@u}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{##1}}}}%
+    \sbox\chsc@boxB{\raisebox{-9\chsc@u}{\chsc@strut{0\chsc@u}{3\chsc@u}{\chsc@ce{##2}}}}%
+    \chsc@twosubst@right}%
+  \expandafter\def\csname chsc@ophenyl#1@star\endcsname##1##2{%
+    \csname chsc@ophenylonetwo#1\endcsname{##1}{##2}\chsc@end}%
+  \expandafter\def\csname chsc@ophenylonetwo#1\endcsname##1##2{%
+    \chsc@ring{ophenylstar#1}%
+    \kern2\chsc@u
+    \sbox\chsc@boxA{\kern-23\chsc@u\raisebox{26\chsc@u}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{##1}}}}%
+    \sbox\chsc@boxB{\raisebox{12\chsc@u}{\chsc@ce{##2}}}%
+    \chsc@twosubst@right}%
+  %% Positions 5 and 6 (left side)
+  \expandafter\def\csname chsc@ophenylfivesix#1\endcsname##1##2{%
+    \sbox\chsc@boxA{\raisebox{12\chsc@u}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{##2}}}}%
+    \sbox\chsc@boxB{\raisebox{-9\chsc@u}{\chsc@strut{0\chsc@u}{3\chsc@u}{\chsc@ce{##1}}}}%
+    \chsc@max\chsc@boxA\chsc@boxB
+    \makebox[\chsc@dimW][r]{\usebox\chsc@boxA}%
+    \hspace{-\chsc@dimW}%
+    \makebox[\chsc@dimW][r]{\usebox\chsc@boxB}%
+    \kern2\chsc@u
+    \chsc@ring{ophenylfivesix#1}}%
+  %% Meta
+  \expandafter\DeclareRobustCommand\csname mphenyl#1\endcsname{\chsc@begin\chsc@ifflip{%
+    \@ifstar{\csname chsc@mphenyl#1@\endcsname}{\csname chsc@mphenyl#1@\endcsname}}}%
+  \expandafter\def\csname chsc@mphenyl#1@\endcsname##1##2{%
+    \csname chsc@mphenyl#1\endcsname{##1}{##2}\chsc@end}%
+  \expandafter\def\csname chsc@mphenyl#1\endcsname##1##2{%
+    \chsc@ring{mphenyl#1}%
+    \kern2\chsc@u
+    \sbox\chsc@boxA{\kern-23\chsc@u\raisebox{26\chsc@u}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{##1}}}}%
+    \sbox\chsc@boxB{\raisebox{-9\chsc@u}{\chsc@strut{0\chsc@u}{3\chsc@u}{\chsc@ce{##2}}}}%
+    \chsc@twosubst@right}%
+  %% Para
+  \expandafter\DeclareRobustCommand\csname pphenyl#1\endcsname{\chsc@begin\chsc@ifflip{%
+    \@ifstar{\csname chsc@pphenyl#1@star\endcsname}{\csname chsc@pphenyl#1@plain\endcsname}}}%
+  %% Substituents to the left and right of a horizontal ring
+  \expandafter\def\csname chsc@pphenyl#1@plain\endcsname##1##2{%
+    \chsc@ce{##1}\chsc@strut{1\chsc@u}{1\chsc@u}{\chsc@ring{pphenyl#1}}\chsc@ce{##2}\chsc@end}%
+  \expandafter\def\csname chsc@pphenyl#1@star\endcsname##1##2{%
+    \csname chsc@pphenylonefour#1\endcsname{##1}{##2}\chsc@end}%
+  \expandafter\def\csname chsc@pphenylonefour#1\endcsname##1##2{%
+    \chsc@ring{pphenylstar#1}%
+    \kern2\chsc@u
+    \sbox\chsc@boxA{\kern-15.5\chsc@u\raisebox{26\chsc@u}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{##1}}}}%
+    \sbox\chsc@boxB{\kern-15.5\chsc@u\raisebox{-24\chsc@u}{\chsc@strut{0\chsc@u}{3\chsc@u}{\chsc@ce{##2}}}}%
+    \chsc@twosubst@right}%
+}
+\chsc@def@omp{}
+\chsc@def@omp{circ}
+
+%%%% Double bonds
+%% \chsc@db@leftsubst{<upper>}{<lower>}{<raise upper>}{<lower lower>}: right-aligned, at the left of the bond
+\def\chsc@db@leftsubst#1#2#3#4{%
+  \sbox\chsc@boxA{\raisebox{#3}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{#1}}}}%
+  \sbox\chsc@boxB{\raisebox{-#4}{\chsc@strut{0\chsc@u}{3\chsc@u}{\chsc@ce{#2}}}}%
+  \chsc@max\chsc@boxA\chsc@boxB
+  \makebox[0\chsc@u][l]{\makebox[\chsc@dimW][r]{\usebox\chsc@boxA}}%
+  \makebox[\chsc@dimW][r]{\usebox\chsc@boxB}}
+%% Left-aligned, at the right of the bond
+\def\chsc@db@rightsubst#1#2#3#4{%
+  \sbox\chsc@boxA{\raisebox{#3}{\chsc@strut{3\chsc@u}{0\chsc@u}{\chsc@ce{#1}}}}%
+  \sbox\chsc@boxB{\raisebox{-#4}{\chsc@strut{0\chsc@u}{3\chsc@u}{\chsc@ce{#2}}}}%
+  \chsc@twosubst@right}
+
+\DeclareRobustCommand\alkene{\chsc@begin\@ifstar{\chsc@alkene@star}{\chsc@alkene@plain}}
+\def\chsc@alkene@plain#1#2#3#4{%
+  \chsc@db@leftsubst{#1}{#2}{9.4\chsc@u}{8.6\chsc@u}%
+  \kern1\chsc@u
+  \chsc@pic{alkene}%
+  \kern1\chsc@u
+  \chsc@db@rightsubst{#3}{#4}{9.4\chsc@u}{8.6\chsc@u}\chsc@end}
+\def\chsc@alkene@star#1#2#3#4{%
+  \chsc@db@leftsubst{#1}{#2}{10.4\chsc@u}{10.6\chsc@u}%
+  \kern1\chsc@u
+  \chsc@pic{alkenestar}%
+  \kern1\chsc@u
+  \chsc@db@rightsubst{#3}{#4}{10.4\chsc@u}{10.6\chsc@u}\chsc@end}
+
+%%%% Alkylidene, carbon at the left
+\DeclareRobustCommand\alkylidenel{\chsc@begin\@ifstar{\chsc@alkylidenel@star}{\chsc@alkylidenel@plain}}
+\def\chsc@alkylidenel@plain#1#2#3{%
+  \chsc@db@leftsubst{#1}{#3}{9.4\chsc@u}{8.6\chsc@u}%
+  \kern1\chsc@u
+  \chsc@pic{alkylidenel}%
+  \kern1\chsc@u
+  \chsc@ce{#2}\chsc@end}
+\def\chsc@alkylidenel@star#1#2#3{%
+  \chsc@db@leftsubst{#1}{#3}{10.4\chsc@u}{10.6\chsc@u}%
+  \kern1\chsc@u
+  \chsc@pic{alkylidenelstar}%
+  \kern1\chsc@u
+  \chsc@ce{#2}\chsc@end}
+
+%%%% Alkylidene, carbon at the right
+\DeclareRobustCommand\alkylidener{\chsc@begin\@ifstar{\chsc@alkylidener@star}{\chsc@alkylidener@plain}}
+\def\chsc@alkylidener@plain#1#2#3{%
+  \chsc@ce{#2}%
+  \kern1\chsc@u
+  \chsc@pic{alkylidener}%
+  \kern1\chsc@u
+  \chsc@db@rightsubst{#1}{#3}{9.4\chsc@u}{8.6\chsc@u}\chsc@end}
+\def\chsc@alkylidener@star#1#2#3{%
+  \chsc@ce{#2}%
+  \kern1\chsc@u
+  \chsc@pic{alkylidenerstar}%
+  \kern1\chsc@u
+  \chsc@db@rightsubst{#1}{#3}{10.4\chsc@u}{10.6\chsc@u}\chsc@end}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Substituted benzenes %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% \substbenzene{<positions>}{X1}...{Xn}
+%%   Positions run clockwise from 1 (top) to 6 and may be given in any order;
+%%   X1...Xn follow the order of <positions>. Example: \substbenzene{135}{X}{Y}{Z}
+%% \substbenzenecirc draws the ring with an inner circle.
+\DeclareRobustCommand\substbenzene{\chsc@begin
+  \chsc@drawringtrue\chsc@ifflip{\chsc@substbenzene}}
+\DeclareRobustCommand\substbenzenecirc{\chsc@begin
+  \let\phenyl\phenylcirc
+  \let\ophenyl\ophenylcirc
+  \let\mphenyl\mphenylcirc
+  \let\pphenyl\pphenylcirc
+  \let\chsc@phenylone\chsc@phenylonecirc
+  \let\chsc@phenyltwo\chsc@phenyltwocirc
+  \let\chsc@phenylthree\chsc@phenylthreecirc
+  \let\chsc@phenylfour\chsc@phenylfourcirc
+  \let\chsc@phenylfive\chsc@phenylfivecirc
+  \let\chsc@phenylsix\chsc@phenylsixcirc
+  \let\chsc@ophenylfivesix\chsc@ophenylfivesixcirc
+  \chsc@drawringtrue\chsc@ifflip{\chsc@substbenzene}}
+
+%% Reads the positions, takes one argument per position, sorts them by position
+%% and calls \chsc@subst@<sorted positions>.
+\newif\ifchsc@sb@ok
+\def\chsc@substbenzene#1{%
+  \@for\chsc@d:=1,2,3,4,5,6\do{\expandafter\let\csname chsc@sb@arg@\chsc@d\endcsname\relax}%
+  \let\chsc@sb@order\@empty
+  \chsc@sb@oktrue
+  \@tfor\chsc@d:=#1\do{%
+    \expandafter\in@\expandafter{\chsc@d}{123456}%
+    \ifin@
+      \expandafter\in@\expandafter{\chsc@d}{\chsc@sb@order}%
+      \ifin@\chsc@sb@okfalse\else\edef\chsc@sb@order{\chsc@sb@order\chsc@d}\fi
+    \else
+      \chsc@sb@okfalse
+    \fi}%
+  \ifx\chsc@sb@order\@empty\chsc@sb@okfalse\fi
+  \ifchsc@sb@ok
+    \expandafter\chsc@sb@grab
+  \else
+    \PackageError{chemshortcut}{Bad substitution positions `#1'}%
+      {Give each position from 1 to 6 at most once, e.g. 1, 12, 135.}%
+    \expandafter\chsc@end
+  \fi}
+\def\chsc@sb@grab{%
+  \ifx\chsc@sb@order\@empty
+    \expandafter\chsc@sb@run
+  \else
+    \expandafter\chsc@sb@grabone
+  \fi}
+\def\chsc@sb@grabone#1{\expandafter\chsc@sb@store\chsc@sb@order\@nil{#1}\chsc@sb@grab}
+\long\def\chsc@sb@store#1#2\@nil#3{%
+  \def\chsc@sb@order{#2}%
+  \expandafter\def\csname chsc@sb@arg@#1\endcsname{#3}}
+\def\chsc@sb@run{%
+  \let\chsc@sb@pat\@empty
+  \let\chsc@sb@args\@empty
+  \@for\chsc@d:=1,2,3,4,5,6\do{%
+    \expandafter\ifx\csname chsc@sb@arg@\chsc@d\endcsname\relax\else
+      \edef\chsc@sb@pat{\chsc@sb@pat\chsc@d}%
+      \edef\chsc@sb@args{\unexpanded\expandafter{\chsc@sb@args}%
+        {\unexpanded\expandafter\expandafter\expandafter{\csname chsc@sb@arg@\chsc@d\endcsname}}}%
+    \fi}%
+  \edef\chsc@sb@next{\expandafter\noexpand\csname chsc@subst@\chsc@sb@pat\endcsname
+    \unexpanded\expandafter{\chsc@sb@args}}%
+  \chsc@sb@next}
+
+%% Two pieces side by side: the ring of the right one is put on that of the left one.
+\def\chsc@subst@shift{\hspace{-19.43333\chsc@u}}
+\let\chsc@sb\substbenzene
+%% \chsc@sbnoring: like \substbenzene, but only the substituents are drawn (the ring is drawn by the piece put on it)
+\def\chsc@sbnoring{\chsc@begin
+  \chsc@drawringfalse\chsc@ifflip{\chsc@substbenzene}}
+
+%%% Monosubstituted
+\@namedef{chsc@subst@1}#1{\chsc@phenylone{#1}\chsc@end}
+\@namedef{chsc@subst@2}#1{\chsc@phenyltwo{#1}\chsc@end}
+\@namedef{chsc@subst@3}#1{\chsc@phenylthree{#1}\chsc@end}
+\@namedef{chsc@subst@4}#1{\chsc@phenylfour{#1}\chsc@end}
+\@namedef{chsc@subst@5}#1{\chsc@phenylfive{#1}\chsc@end}
+\@namedef{chsc@subst@6}#1{\chsc@phenylsix{#1}\chsc@end}
+
+%%% Disubstituted
+\@namedef{chsc@subst@12}#1#2{\ophenyl*{#1}{#2}\chsc@end}
+\@namedef{chsc@subst@13}#1#2{\mphenyl{#1}{#2}\chsc@end}
+\@namedef{chsc@subst@14}#1#2{\pphenyl*{#1}{#2}\chsc@end}
+\@namedef{chsc@subst@15}#1#2{\mbox{\chsc@sbnoring{5}{#2}\chsc@subst@shift\chsc@sb{1}{#1}}\chsc@end}
+\@namedef{chsc@subst@16}#1#2{\mbox{\chsc@sbnoring{6}{#2}\chsc@subst@shift\chsc@sb{1}{#1}}\chsc@end}
+\@namedef{chsc@subst@23}#1#2{\ophenyl{#1}{#2}\chsc@end}
+\@namedef{chsc@subst@24}#1#2{\mbox{\makebox[0\chsc@u][l]{\chsc@sbnoring{4}{#2}}\chsc@sb{2}{#1}}\chsc@end}
+\@namedef{chsc@subst@25}#1#2{\mbox{\chsc@sbnoring{5}{#2}\chsc@subst@shift\chsc@sb{2}{#1}}\chsc@end}
+\@namedef{chsc@subst@26}#1#2{\mbox{\chsc@sbnoring{6}{#2}\chsc@subst@shift\chsc@sb{2}{#1}}\chsc@end}
+\@namedef{chsc@subst@34}#1#2{\mbox{\makebox[0\chsc@u][l]{\chsc@sbnoring{4}{#2}}\chsc@sb{3}{#1}}\chsc@end}
+\@namedef{chsc@subst@35}#1#2{\mbox{\chsc@sbnoring{5}{#2}\chsc@subst@shift\chsc@sb{3}{#1}}\chsc@end}
+\@namedef{chsc@subst@36}#1#2{\mbox{\chsc@sbnoring{6}{#2}\chsc@subst@shift\chsc@sb{3}{#1}}\chsc@end}
+\@namedef{chsc@subst@45}#1#2{\mbox{\chsc@sbnoring{5}{#2}\chsc@subst@shift\chsc@sb{4}{#1}}\chsc@end}
+\@namedef{chsc@subst@46}#1#2{\mbox{\chsc@sbnoring{6}{#2}\chsc@subst@shift\chsc@sb{4}{#1}}\chsc@end}
+\@namedef{chsc@subst@56}#1#2{\chsc@ophenylfivesix{#1}{#2}\chsc@end}
+
+%%% Trisubstituted
+\@namedef{chsc@subst@123}#1#2#3{\mbox{\makebox[0\chsc@u][l]{\chsc@sbnoring{1}{#1}}\chsc@sb{23}{#2}{#3}}\chsc@end}
+\@namedef{chsc@subst@124}#1#2#3{\mbox{\makebox[0\chsc@u][l]{\chsc@sbnoring{4}{#3}}\chsc@sb{12}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@125}#1#2#3{\mbox{\chsc@sbnoring{5}{#3}\chsc@subst@shift\chsc@sb{12}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@126}#1#2#3{\mbox{\chsc@sbnoring{6}{#3}\chsc@subst@shift\chsc@sb{12}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@134}#1#2#3{\mbox{\makebox[0\chsc@u][l]{\chsc@sbnoring{4}{#3}}\chsc@sb{13}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@135}#1#2#3{\mbox{\chsc@sbnoring{5}{#3}\chsc@subst@shift\chsc@sb{13}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@136}#1#2#3{\mbox{\chsc@sbnoring{6}{#3}\chsc@subst@shift\chsc@sb{13}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@145}#1#2#3{\mbox{\chsc@sbnoring{5}{#3}\chsc@subst@shift\chsc@sb{14}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@146}#1#2#3{\mbox{\chsc@sbnoring{6}{#3}\chsc@subst@shift\chsc@sb{14}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@156}#1#2#3{\mbox{\chsc@sbnoring{56}{#2}{#3}\chsc@subst@shift\chsc@sb{1}{#1}}\chsc@end}
+\@namedef{chsc@subst@234}#1#2#3{\mbox{\makebox[0\chsc@u][l]{\chsc@sbnoring{4}{#3}}\chsc@sb{23}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@235}#1#2#3{\mbox{\chsc@sbnoring{5}{#3}\chsc@subst@shift\chsc@sb{23}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@236}#1#2#3{\mbox{\chsc@sbnoring{6}{#3}\chsc@subst@shift\chsc@sb{23}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@245}#1#2#3{\mbox{\chsc@sbnoring{5}{#3}\chsc@subst@shift\chsc@sb{24}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@246}#1#2#3{\mbox{\chsc@sbnoring{6}{#3}\chsc@subst@shift\chsc@sb{24}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@256}#1#2#3{\mbox{\chsc@sbnoring{56}{#2}{#3}\chsc@subst@shift\chsc@sb{2}{#1}}\chsc@end}
+\@namedef{chsc@subst@345}#1#2#3{\mbox{\chsc@sbnoring{5}{#3}\chsc@subst@shift\chsc@sb{34}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@346}#1#2#3{\mbox{\chsc@sbnoring{6}{#3}\chsc@subst@shift\chsc@sb{34}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@356}#1#2#3{\mbox{\chsc@sbnoring{56}{#2}{#3}\chsc@subst@shift\chsc@sb{3}{#1}}\chsc@end}
+\@namedef{chsc@subst@456}#1#2#3{\mbox{\chsc@sbnoring{56}{#2}{#3}\chsc@subst@shift\chsc@sb{4}{#1}}\chsc@end}
+
+%%% Tetrasubstituted
+\@namedef{chsc@subst@1234}#1#2#3#4{\mbox{\makebox[0\chsc@u][l]{\chsc@sbnoring{4}{#4}}\chsc@sb{123}{#1}{#2}{#3}}\chsc@end}
+\@namedef{chsc@subst@1235}#1#2#3#4{\mbox{\chsc@sbnoring{5}{#4}\chsc@subst@shift\chsc@sb{123}{#1}{#2}{#3}}\chsc@end}
+\@namedef{chsc@subst@1236}#1#2#3#4{\mbox{\chsc@sbnoring{6}{#4}\chsc@subst@shift\chsc@sb{123}{#1}{#2}{#3}}\chsc@end}
+\@namedef{chsc@subst@1245}#1#2#3#4{\mbox{\chsc@sbnoring{5}{#4}\chsc@subst@shift\chsc@sb{124}{#1}{#2}{#3}}\chsc@end}
+\@namedef{chsc@subst@1246}#1#2#3#4{\mbox{\chsc@sbnoring{6}{#4}\chsc@subst@shift\chsc@sb{124}{#1}{#2}{#3}}\chsc@end}
+\@namedef{chsc@subst@1256}#1#2#3#4{\mbox{\chsc@sbnoring{56}{#3}{#4}\chsc@subst@shift\chsc@sb{12}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@1345}#1#2#3#4{\mbox{\chsc@sbnoring{5}{#4}\chsc@subst@shift\chsc@sb{134}{#1}{#2}{#3}}\chsc@end}
+\@namedef{chsc@subst@1346}#1#2#3#4{\mbox{\chsc@sbnoring{6}{#4}\chsc@subst@shift\chsc@sb{134}{#1}{#2}{#3}}\chsc@end}
+\@namedef{chsc@subst@1356}#1#2#3#4{\mbox{\chsc@sbnoring{56}{#3}{#4}\chsc@subst@shift\chsc@sb{13}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@1456}#1#2#3#4{\mbox{\chsc@sbnoring{56}{#3}{#4}\chsc@subst@shift\chsc@sb{14}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@2345}#1#2#3#4{\mbox{\chsc@sbnoring{5}{#4}\chsc@subst@shift\chsc@sb{234}{#1}{#2}{#3}}\chsc@end}
+\@namedef{chsc@subst@2346}#1#2#3#4{\mbox{\chsc@sbnoring{6}{#4}\chsc@subst@shift\chsc@sb{234}{#1}{#2}{#3}}\chsc@end}
+\@namedef{chsc@subst@2356}#1#2#3#4{\mbox{\chsc@sbnoring{56}{#3}{#4}\chsc@subst@shift\chsc@sb{23}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@2456}#1#2#3#4{\mbox{\chsc@sbnoring{56}{#3}{#4}\chsc@subst@shift\chsc@sb{24}{#1}{#2}}\chsc@end}
+\@namedef{chsc@subst@3456}#1#2#3#4{\mbox{\chsc@sbnoring{56}{#3}{#4}\chsc@subst@shift\chsc@sb{34}{#1}{#2}}\chsc@end}
+
+%%% Pentasubstituted
+\@namedef{chsc@subst@12345}#1#2#3#4#5{\mbox{\chsc@sbnoring{5}{#5}\chsc@subst@shift\chsc@sb{1234}{#1}{#2}{#3}{#4}}\chsc@end}
+\@namedef{chsc@subst@12346}#1#2#3#4#5{\mbox{\chsc@sbnoring{6}{#5}\chsc@subst@shift\chsc@sb{1234}{#1}{#2}{#3}{#4}}\chsc@end}
+\@namedef{chsc@subst@12356}#1#2#3#4#5{\mbox{\chsc@sbnoring{56}{#4}{#5}\chsc@subst@shift\chsc@sb{123}{#1}{#2}{#3}}\chsc@end}
+\@namedef{chsc@subst@12456}#1#2#3#4#5{\mbox{\chsc@sbnoring{56}{#4}{#5}\chsc@subst@shift\chsc@sb{124}{#1}{#2}{#3}}\chsc@end}
+\@namedef{chsc@subst@13456}#1#2#3#4#5{\mbox{\chsc@sbnoring{56}{#4}{#5}\chsc@subst@shift\chsc@sb{134}{#1}{#2}{#3}}\chsc@end}
+\@namedef{chsc@subst@23456}#1#2#3#4#5{\mbox{\chsc@sbnoring{56}{#4}{#5}\chsc@subst@shift\chsc@sb{234}{#1}{#2}{#3}}\chsc@end}
+
+%%% Hexasubstituted
+\@namedef{chsc@subst@123456}#1#2#3#4#5#6{\mbox{\chsc@sbnoring{56}{#5}{#6}\chsc@subst@shift\chsc@sb{1234}{#1}{#2}{#3}{#4}}\chsc@end}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Disubstituted, position unspecified %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% \anydisubst{X}{Y}: X at the top, Y at the end of a bond drawn across the ring
+%% (with an inner circle: \anydisubstcirc)
+\def\chsc@crossbond{%
+  \begin{tikzpicture}[baseline=-3.4\chsc@u]
+    \draw[line width=\chsc@lw] (0,0) -- (1.36em,0);
+  \end{tikzpicture}}
+\def\chsc@def@anydisubst#1{%
+  \expandafter\DeclareRobustCommand\csname anydisubst#1\endcsname{\chsc@begin
+    \chsc@ifflip{\csname chsc@anydisubst#1\endcsname}}%
+  \expandafter\def\csname chsc@anydisubst#1\endcsname##1##2{%
+    \begingroup
+      \let\chsc@ce\@firstofone
+      \csname chsc@phenylone#1\endcsname{\makebox[0\chsc@u][l]{\ce{##1}}}%
+    \endgroup
+    \kern-6.66667\chsc@u
+    \raisebox{1\chsc@u}{\chsc@crossbond\hspace{1\chsc@u}\chsc@ce{##2}}\chsc@end}}
+\chsc@def@anydisubst{}
+\chsc@def@anydisubst{circ}
+
+\endinput
