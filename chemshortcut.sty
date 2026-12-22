@@ -542,7 +542,7 @@
   \@tfor\chsc@d:=#1\do{%
     \expandafter\in@\expandafter{\chsc@d}{123456}%
     \ifin@
-      \expandafter\in@\expandafter{\chsc@d}{\chsc@sb@order}%
+      \@expandtwoargs\in@{\chsc@d}{\chsc@sb@order}%
       \ifin@\chsc@sb@okfalse\else\edef\chsc@sb@order{\chsc@sb@order\chsc@d}\fi
     \else
       \chsc@sb@okfalse
