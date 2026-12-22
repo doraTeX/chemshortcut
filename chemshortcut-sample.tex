@@ -1,5 +1,5 @@
 % chemshortcut.sty のサンプル
-% pdflatex / lualatex / platex / uplatex（+ dvipdfmx）のどれでもコンパイルできる。
+% pdflatex / lualatex / xelatex / platex / uplatex（+ dvipdfmx）のどれでもコンパイルできる。
 \RequirePackage{iftex}
 \ifpTeX
   \def\SampleClassOptions{dvipdfmx,autodetect-engine,a4paper,10pt,ja=standard}
@@ -15,6 +15,8 @@
 \usepackage{tcolorbox}
 \tcbuselibrary{breakable}
 \pagestyle{empty}
+% XeLaTeX では ⇒ が欧文フォントで組まれて欠けるので，和文文字として扱う
+\ifXeTeX\xeCJKDeclareCharClass{CJK}{"21D2}\fi
 
 % chemfig の設定（構造式の線幅などをそろえる）
 \setchemfig{fixed length=true, atom sep=1.14em, bond offset=1pt, bond style={line width=.5pt}, double bond sep=2.2pt}
