@@ -45,7 +45,7 @@ The package loads `tikz` and `mhchem`. If mhchem is not loaded yet, it is loaded
 | `chemshortcut.sty` | the package |
 | `chemshortcut-manual-en.tex` / `.pdf` | manual (English) |
 | `chemshortcut-manual-ja.tex` / `.pdf` | manual (Japanese) |
-| `chemshortcut-sample.tex` / `.pdf` | sample document (Japanese); compiles with pdfLaTeX, LuaLaTeX, pLaTeX and upLaTeX |
+| `chemshortcut-sample.tex` / `.pdf` | sample document (Japanese); compiles with pdfLaTeX, LuaLaTeX, XeLaTeX, pLaTeX and upLaTeX |
 
 The manuals are compiled with upLaTeX and dvipdfmx.
 
